@@ -1,0 +1,58 @@
+package es.projectops.shared;
+
+import java.util.*;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping("/api")
+public class WorkspaceController {
+  private final JdbcTemplate db;
+
+  public WorkspaceController(JdbcTemplate db) {
+    this.db = db;
+  }
+
+  @GetMapping("/workspace")
+  public Map<String, Object> workspace(Authentication auth) {
+    Map<String, Object> data = new LinkedHashMap<>();
+    data.put(
+        "me",
+        db.queryForMap(
+            "SELECT id,username,name,role,department_id FROM users WHERE username=?",
+            auth.getName()));
+    data.put("users", db.queryForList("SELECT id,name,role,department_id FROM users ORDER BY id"));
+    data.put("departments", db.queryForList("SELECT * FROM departments ORDER BY id"));
+    data.put(
+        "projects",
+        db.queryForList(
+            "SELECT p.*,b.budget,b.spent,u.name owner,d.name department,COALESCE((SELECT round(sum(t.progress*t.effort)/nullif(sum(t.effort),0),1) FROM tasks t WHERE t.project_id=p.id),0) progress FROM projects p JOIN budgets b ON b.project_id=p.id JOIN users u ON u.id=p.owner_id JOIN departments d ON d.id=p.department_id ORDER BY p.id"));
+    data.put("phases", db.queryForList("SELECT * FROM phases ORDER BY position"));
+    data.put(
+        "tasks",
+        db.queryForList(
+            "SELECT t.*,u.name owner FROM tasks t JOIN users u ON u.id=t.owner_id ORDER BY t.start_date,t.id"));
+    data.put("dependencies", db.queryForList("SELECT * FROM dependencies"));
+    data.put(
+        "milestones",
+        db.queryForList(
+            "SELECT m.*,p.name project FROM milestones m JOIN projects p ON p.id=m.project_id ORDER BY due_date"));
+    data.put(
+        "resources",
+        db.queryForList(
+            "SELECT r.*,u.name,u.department_id,d.name department FROM resources r JOIN users u ON u.id=r.user_id JOIN departments d ON d.id=u.department_id ORDER BY r.id"));
+    data.put("assignments", db.queryForList("SELECT * FROM assignments ORDER BY id"));
+    data.put("raci", db.queryForList("SELECT * FROM raci"));
+    data.put("baselines", db.queryForList("SELECT * FROM baselines ORDER BY id DESC"));
+    data.put("baselineTasks", db.queryForList("SELECT * FROM baseline_tasks"));
+    data.put(
+        "changes",
+        db.queryForList(
+            "SELECT c.*,u.name author FROM change_requests c JOIN users u ON u.id=c.created_by ORDER BY id DESC"));
+    data.put("audit", db.queryForList("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200"));
+    data.put("reports", db.queryForList("SELECT * FROM status_reports ORDER BY id DESC"));
+    data.put("today", java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")));
+    return data;
+  }
+}

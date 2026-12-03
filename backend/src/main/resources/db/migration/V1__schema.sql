@@ -1,0 +1,25 @@
+CREATE TABLE departments (id BIGSERIAL PRIMARY KEY, name VARCHAR(100) UNIQUE NOT NULL);
+CREATE TABLE roles (name VARCHAR(30) PRIMARY KEY);
+INSERT INTO roles VALUES ('ADMIN'),('PMO'),('MANAGER'),('VIEWER');
+CREATE TABLE users (id BIGSERIAL PRIMARY KEY, username VARCHAR(80) UNIQUE NOT NULL, name VARCHAR(120) NOT NULL, password_hash VARCHAR(100) NOT NULL, role VARCHAR(30) NOT NULL REFERENCES roles(name), department_id BIGINT REFERENCES departments(id));
+CREATE TABLE projects (id BIGSERIAL PRIMARY KEY, code VARCHAR(20) UNIQUE NOT NULL, name VARCHAR(150) NOT NULL, description TEXT NOT NULL DEFAULT '', department_id BIGINT NOT NULL REFERENCES departments(id), owner_id BIGINT NOT NULL REFERENCES users(id), priority VARCHAR(10) NOT NULL CHECK(priority IN ('ALTA','MEDIA','BAJA')), status VARCHAR(20) NOT NULL CHECK(status IN ('PLANIFICADO','EN_CURSO','EN_RIESGO','PAUSADO','FINALIZADO')), start_date DATE NOT NULL, end_date DATE NOT NULL, budget NUMERIC(14,2) NOT NULL CHECK(budget>=0), spent NUMERIC(14,2) NOT NULL DEFAULT 0 CHECK(spent>=0), version INTEGER NOT NULL DEFAULT 0, CHECK(end_date>=start_date));
+CREATE TABLE phases (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), name VARCHAR(100) NOT NULL, position INTEGER NOT NULL, UNIQUE(project_id,position));
+CREATE TABLE resources (id BIGSERIAL PRIMARY KEY, user_id BIGINT UNIQUE NOT NULL REFERENCES users(id), speciality VARCHAR(100) NOT NULL, weekly_capacity NUMERIC(6,2) NOT NULL CHECK(weekly_capacity>0));
+CREATE TABLE tasks (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), phase_id BIGINT NOT NULL REFERENCES phases(id), parent_id BIGINT REFERENCES tasks(id), name VARCHAR(150) NOT NULL, owner_id BIGINT NOT NULL REFERENCES users(id), start_date DATE NOT NULL, end_date DATE NOT NULL, progress INTEGER NOT NULL DEFAULT 0 CHECK(progress BETWEEN 0 AND 100), effort NUMERIC(10,2) NOT NULL CHECK(effort>0), CHECK(end_date>=start_date));
+CREATE TABLE dependencies (predecessor_id BIGINT NOT NULL REFERENCES tasks(id), successor_id BIGINT NOT NULL REFERENCES tasks(id), PRIMARY KEY(predecessor_id,successor_id), CHECK(predecessor_id<>successor_id));
+CREATE TABLE milestones (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), name VARCHAR(150) NOT NULL, due_date DATE NOT NULL, completed BOOLEAN NOT NULL DEFAULT FALSE);
+CREATE TABLE assignments (id BIGSERIAL PRIMARY KEY, resource_id BIGINT NOT NULL REFERENCES resources(id), project_id BIGINT NOT NULL REFERENCES projects(id), hours NUMERIC(6,2) NOT NULL CHECK(hours>0 AND hours<=168), start_date DATE NOT NULL, end_date DATE NOT NULL, CHECK(end_date>=start_date));
+CREATE TABLE raci (project_id BIGINT NOT NULL REFERENCES projects(id), user_id BIGINT NOT NULL REFERENCES users(id), responsibility CHAR(1) NOT NULL CHECK(responsibility IN ('R','A','C','I')), PRIMARY KEY(project_id,user_id));
+CREATE UNIQUE INDEX one_accountable_per_project ON raci(project_id) WHERE responsibility='A';
+CREATE TABLE baselines (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), name VARCHAR(100) NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), budget NUMERIC(14,2) NOT NULL, start_date DATE NOT NULL, end_date DATE NOT NULL, progress NUMERIC(6,2) NOT NULL);
+CREATE TABLE baseline_tasks (baseline_id BIGINT NOT NULL REFERENCES baselines(id), task_id BIGINT NOT NULL REFERENCES tasks(id), start_date DATE NOT NULL, end_date DATE NOT NULL, effort NUMERIC(10,2) NOT NULL, PRIMARY KEY(baseline_id,task_id));
+CREATE TABLE change_requests (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), title VARCHAR(180) NOT NULL, reason TEXT NOT NULL, status VARCHAR(15) NOT NULL DEFAULT 'PENDIENTE' CHECK(status IN ('PENDIENTE','APROBADO','RECHAZADO')), created_by BIGINT NOT NULL REFERENCES users(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE audit_log (id BIGSERIAL PRIMARY KEY, actor VARCHAR(80) NOT NULL, action VARCHAR(80) NOT NULL, entity VARCHAR(40) NOT NULL, entity_id BIGINT NOT NULL, detail TEXT NOT NULL, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE TABLE status_reports (id BIGSERIAL PRIMARY KEY, project_id BIGINT NOT NULL REFERENCES projects(id), summary TEXT NOT NULL, created_by BIGINT NOT NULL REFERENCES users(id), created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+CREATE INDEX tasks_project_idx ON tasks(project_id);
+CREATE INDEX phases_project_idx ON phases(project_id);
+CREATE INDEX milestones_due_idx ON milestones(due_date) WHERE NOT completed;
+CREATE INDEX assignments_period_idx ON assignments(resource_id,start_date,end_date);
+CREATE INDEX audit_entity_idx ON audit_log(entity,entity_id,created_at);
+
+CREATE SEQUENCE project_code_seq START 100;

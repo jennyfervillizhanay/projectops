@@ -76,3 +76,14 @@ Las dependencias son fin a inicio sin retardos. Se rechazan ciclos, relaciones e
 Una sobreasignación se calcula con eventos de inicio y fin, nunca sumando indiscriminadamente periodos que no coinciden. El máximo simultáneo se compara con la capacidad semanal; solo se permite la excepción mediante confirmación explícita que queda auditada. La asignación es constante en horas por semana durante su periodo.
 
 Las decisiones de cambio registran aprobación o rechazo. La aplicación del cambio se realiza desde la ficha o el Gantt y pasa las mismas validaciones que cualquier edición. No hay un motor automático que replanifique sucesoras ni cálculo de ruta crítica.
+
+
+## Experiencia de espacio de trabajo
+
+La migración V5 incorpora estados y prioridad de tareas, fechas reales, programa y objetivo estratégico del proyecto, entradas de gobernanza, impactos de cambios y favoritos personales. Las migraciones anteriores se conservan sin reescribirlas.
+
+`governance_entries` es un registro tipado de riesgos, bloqueos, decisiones, comités y revisiones; comparte responsable, contexto, impacto y fecha. No integra un motor especializado de riesgos ni invitaciones de calendario. `favorites` relaciona a la persona autenticada con sus proyectos guardados. Las preferencias de tema, navegación contraída y grupos cerrados son ajustes de interfaz almacenados en el navegador.
+
+El Kanban valida las transiciones en `TaskWorkflowService`. Pendiente puede pasar a ejecución o bloqueo; ejecución admite revisión, bloqueo, retorno a pendiente y finalización; revisión admite ejecución, bloqueo o finalización; bloqueo debe volver a pendiente o ejecución; una tarea completada puede reabrirse en ejecución si el proyecto sigue abierto. La finalización por el tablero exige que todas las predecesoras estén completas. Los cambios de estado registran fechas reales de inicio/finalización, avance y auditoría en una transacción. La edición manual del porcentaje mantiene sincronizado el estado; no inventa fechas reales históricas.
+
+La ficha del proyecto tiene una URL `/proyectos/:id`. El drawer permite consultas rápidas. Planificación, EDT, actividades, equipo, RACI, presupuesto, hitos, dependencias, cambios, decisiones y actividad se muestran en pestañas separadas. La planificación conserva controles del servidor para fechas, dependencias, líneas base y cierre.

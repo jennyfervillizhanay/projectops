@@ -1,8 +1,10 @@
 import {
   Bell,
+  ChevronDown,
   ChevronRight,
   Download,
   Flag,
+  HelpCircle,
   Menu,
   Moon,
   Plus,
@@ -14,24 +16,32 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Link, Route, Routes, useLocation } from 'react-router-dom';
+import { CommandPalette } from './components/CommandPalette';
+import { DateField } from './components/DateField';
 import { Editor, type FormKind } from './components/Forms';
 import { ProjectDetail } from './components/ProjectDetail';
 import { Sidebar } from './components/Sidebar';
+import { TaskDrawer } from './components/TaskDrawer';
 import { Avatar, Modal } from './components/ui';
+import { useTheme } from './hooks/useTheme';
 import { api, ApiError } from './lib/api';
 import { csv, date, labels } from './lib/metrics';
 import { nav } from './lib/navigation';
 import type { Filters, Project, Task, Workspace } from './lib/types';
 import { Budget } from './pages/Budget';
+import { Calendar } from './pages/Calendar';
+import { Governance } from './pages/Governance';
 import { Login } from './pages/Login';
 import { Milestones } from './pages/Milestones';
 import { Overview } from './pages/Overview';
 import { Planning } from './pages/Planning';
 import { Portfolio } from './pages/Portfolio';
 import { Projects } from './pages/Projects';
+import { ProjectWorkspace } from './pages/ProjectWorkspace';
 import { Reports } from './pages/Reports';
 import { Resources } from './pages/Resources';
 import { Settings as SettingsPage } from './pages/Settings';
+import { Tasks } from './pages/Tasks';
 const emptyFilters: Filters = {
   search: '',
   owner: '',
@@ -54,7 +64,48 @@ function Shell() {
     [mobile, setMobile] = useState(false),
     [detailId, setDetailId] = useState<number>(),
     [editor, setEditor] = useState<{ kind: FormKind; project?: Project; task?: Task }>(),
-    [theme, setTheme] = useState(localStorage.getItem('projectops-theme') || 'light');
+    [commands, setCommands] = useState(false),
+    [help, setHelp] = useState(false),
+    [readTask, setReadTask] = useState<number>(),
+    [collapsed, setCollapsed] = useState(
+      localStorage.getItem('projectops-sidebar') === 'collapsed',
+    );
+  const { theme, preference, setPreference, toggleTheme } = useTheme();
+  useEffect(() => {
+    const listener = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setCommands((old) => !old);
+      }
+    };
+    window.addEventListener('keydown', listener);
+    return () => window.removeEventListener('keydown', listener);
+  }, []);
+  useEffect(() => {
+    const dismiss = (e: PointerEvent) => {
+      document
+        .querySelectorAll<HTMLDetailsElement>(
+          'details.context-menu[open],details.profile-menu[open]',
+        )
+        .forEach((menu) => {
+          if (!menu.contains(e.target as Node)) menu.open = false;
+        });
+    };
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape')
+        document
+          .querySelectorAll<HTMLDetailsElement>(
+            'details.context-menu[open],details.profile-menu[open]',
+          )
+          .forEach((menu) => (menu.open = false));
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', escape);
+    };
+  }, []);
   const location = useLocation();
   const refresh = useCallback(async () => {
     try {
@@ -71,10 +122,6 @@ function Shell() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('projectops-theme', theme);
-  }, [theme]);
   useEffect(() => {
     setFilters(emptyFilters);
     setMobile(false);
@@ -101,12 +148,15 @@ function Shell() {
       /* El mensaje se muestra en la vista. */
     }
   };
-  const toggleTheme = () => setTheme((t) => (t === 'light' ? 'dark' : 'light'));
   if (loading)
     return (
       <div className="loading">
         <img src="/symbol.svg" alt="ProjectOps" />
-        <p>Preparando tu espacio de trabajo…</p>
+        <div className="skeleton-shell" role="status" aria-label="Cargando espacio de trabajo">
+          {Array.from({ length: 5 }, (_, i) => (
+            <div className="skeleton" key={i} />
+          ))}
+        </div>
       </div>
     );
   if (loggedOut) return <Login onLogin={() => void refresh()} />;
@@ -120,7 +170,9 @@ function Shell() {
       </div>
     );
   const current = nav.find((n) => n.path === location.pathname);
-  const title = current?.label || 'Configuración';
+  const title =
+    current?.label ||
+    (location.pathname.startsWith('/proyectos/') ? 'Espacio del proyecto' : 'Configuración');
   const canWrite = w.me.role !== 'VIEWER';
   const projects = w.projects.filter(
     (p) =>
@@ -139,29 +191,47 @@ function Shell() {
   const create = (kind: FormKind, p?: Project) => setEditor({ kind, project: p });
   const open = (p: Project) => setDetailId(p.id);
   const editTask = (task: Task) => {
+    if (!canWrite) {
+      setReadTask(task.id);
+      return;
+    }
     if (canWrite)
       setEditor({ kind: 'task', task, project: w.projects.find((p) => p.id === task.project_id) });
   };
-  const props = { w, projects, open, create, save: safeSave, canWrite };
+  const props = { w, projects, open, create, save: safeSave, persist: save, canWrite };
   const detail = w.projects.find((p) => p.id === detailId);
   const warnings = w.milestones.filter((m) => !m.completed && m.due_date < w.today);
   const intro: Record<string, string> = {
-    '/': 'La perspectiva que necesitas para decidir mejor.',
-    '/portafolio': 'Conecta la estrategia con las iniciativas que la hacen posible.',
-    '/proyectos': 'Del primer alcance a la entrega final.',
+    '/': 'Estado del portafolio, compromisos y próximos pasos.',
+    '/portafolio': 'Prioridad, salud y planificación de las iniciativas.',
+    '/proyectos': 'Registro de proyectos y espacios de trabajo.',
     '/planificacion': 'Coordina actividades, dependencias y compromisos.',
-    '/recursos': 'El equipo adecuado, con la capacidad adecuada.',
-    '/hitos': 'Cada compromiso tiene una fecha y un responsable.',
+    '/recursos': 'Capacidad, compromiso y disponibilidad por periodo.',
+    '/hitos': 'Entregables, fechas objetivo y aceptación.',
     '/presupuesto': 'Controla la inversión y anticipa las desviaciones.',
     '/informes': 'Una lectura compartida del avance y los resultados.',
+    '/tareas': 'Tablero de tareas, responsables y dependencias.',
+    '/calendario': 'Actividades, hitos y compromisos de gobernanza.',
+    '/cambios': 'Solicitudes, impactos y resoluciones.',
+    '/control': 'Desviaciones, compromisos y próximas acciones.',
+    '/riesgos': 'Registro de riesgos y bloqueos vinculados a proyectos.',
+    '/decisiones': 'Contexto, alternativas y decisiones del proyecto.',
+    '/comites': 'Agenda de seguimiento y revisiones.',
+    '/favoritos': 'Tus proyectos guardados para acceso rápido.',
     '/configuracion': 'Personas, permisos y preferencias de tu espacio.',
   };
   return (
-    <div className="app-shell">
+    <div className={'app-shell ' + (collapsed ? 'sidebar-collapsed' : '')}>
       <Sidebar
         mobile={mobile}
         w={w}
-        onNotifications={() => setNotifications(true)}
+        collapsed={collapsed}
+        toggleCollapsed={() =>
+          setCollapsed((v) => {
+            localStorage.setItem('projectops-sidebar', v ? 'expanded' : 'collapsed');
+            return !v;
+          })
+        }
         onLogout={() =>
           void api('/logout', 'POST').then(() => {
             setW(undefined);
@@ -178,20 +248,27 @@ function Shell() {
       )}
       <div className="main-shell">
         <header className="topbar">
-          <div className="breadcrumb">
-            <button
-              className="icon-button mobile-menu"
-              onClick={() => setMobile(true)}
-              aria-label="Abrir navegación"
-            >
-              <Menu size={20} />
-            </button>
-            <span>Espacio de trabajo</span>
-            <ChevronRight size={14} />
-            <b>{title}</b>
-          </div>
+          <button
+            className="icon-button mobile-menu"
+            onClick={() => setMobile(true)}
+            aria-label="Abrir navegación"
+          >
+            <Menu size={20} />
+          </button>
+          <button className="global-search" onClick={() => setCommands(true)}>
+            <Search size={19} />
+            <span>Buscar proyectos, tareas, hitos o personas…</span>
+            <kbd>⌘ K</kbd>
+          </button>
           <div className="topbar-actions">
-            <div className="today-label">{date(w.today)}</div>
+            <button
+              className="icon-button"
+              title="Ayuda"
+              aria-label="Ayuda"
+              onClick={() => setHelp(true)}
+            >
+              <HelpCircle size={20} />
+            </button>
             <button className="icon-button" aria-label="Cambiar tema" onClick={toggleTheme}>
               {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
             </button>
@@ -204,177 +281,226 @@ function Shell() {
               {warnings.length > 0 && <i />}
             </button>
             <span className="topbar-divider" />
-            <Avatar name={w.me.name} small />
+            <details className="profile-menu">
+              <summary>
+                <Avatar name={w.me.name} />
+                <span>
+                  {w.me.name}
+                  <small>{labels[w.me.role]}</small>
+                </span>
+                <ChevronDown size={16} />
+              </summary>
+              <div>
+                <Link to="/configuracion">Preferencias y directorio</Link>
+                <button
+                  onClick={() =>
+                    void api('/logout', 'POST').then(() => {
+                      setW(undefined);
+                      setLoggedOut(true);
+                    })
+                  }
+                >
+                  Cerrar sesión
+                </button>
+              </div>
+            </details>
           </div>
         </header>
         <main>
-          <div className="page-heading">
-            <div>
-              <div className="eyebrow">PROJECTOPS / OFICINA DE PROYECTOS</div>
-              <h1>
-                {title}
-                <span className="heading-dot">.</span>
-              </h1>
-              <p>{intro[location.pathname] || intro['/']}</p>
-            </div>
-            <div className="actions">
-              <button
-                className="button secondary"
-                onClick={() =>
-                  csv('portafolio', [
-                    ['Código', 'Proyecto', 'Estado', 'Responsable', 'Avance %', 'Presupuesto EUR'],
-                    ...projects.map((p) => [
-                      p.code,
-                      p.name,
-                      labels[p.status],
-                      p.owner,
-                      p.progress,
-                      p.budget,
-                    ]),
-                  ])
-                }
-              >
-                <Download size={16} />
-                Exportar
-              </button>
-              {canWrite && (
-                <button className="button primary" onClick={() => create('project')}>
-                  <Plus size={18} />
-                  Nuevo proyecto
-                </button>
-              )}
-            </div>
+          <div className="breadcrumb">
+            <Link to="/">Espacio de trabajo</Link>
+            <ChevronRight size={13} />
+            <span>{title}</span>
           </div>
-          {location.pathname !== '/configuracion' && (
-            <>
-              <div className="filterbar">
-                <div className="search-field">
-                  <Search size={17} />
-                  <input
-                    aria-label="Buscar proyectos"
-                    placeholder="Buscar por proyecto, código o palabra clave…"
-                    value={filters.search}
-                    onChange={(e) => setFilters({ ...filters, search: e.target.value })}
-                  />
-                  {filters.search && (
-                    <button
-                      aria-label="Borrar búsqueda"
-                      className="icon-button"
-                      onClick={() => setFilters({ ...filters, search: '' })}
-                    >
-                      <X size={14} />
-                    </button>
-                  )}
-                </div>
-                <div className="quick-filters">
-                  <select
-                    aria-label="Filtrar estado"
-                    value={filters.status}
-                    onChange={(e) => setFilters({ ...filters, status: e.target.value })}
-                  >
-                    <option value="">Todos los estados</option>
-                    {['PLANIFICADO', 'EN_CURSO', 'EN_RIESGO', 'PAUSADO', 'FINALIZADO'].map((s) => (
-                      <option key={s} value={s}>
-                        {labels[s]}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Filtrar responsable"
-                    value={filters.owner}
-                    onChange={(e) => setFilters({ ...filters, owner: e.target.value })}
-                  >
-                    <option value="">Todos los responsables</option>
-                    {w.users
-                      .filter((u) => w.projects.some((p) => p.owner_id === u.id))
-                      .map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name}
-                        </option>
-                      ))}
-                  </select>
+          {!location.pathname.startsWith('/proyectos/') && (
+            <div className="page-heading">
+              <div>
+                <h1>
+                  {title}
+                  <span className="heading-dot">.</span>
+                </h1>
+                <p>{intro[location.pathname] || intro['/']}</p>
+              </div>
+              <div className="actions">
+                {location.pathname === '/' && (
                   <button
-                    aria-label="Filtros"
-                    className={'button secondary ' + (showFilters ? 'filter-active' : '')}
-                    onClick={() => setShowFilters(!showFilters)}
+                    className="button secondary"
+                    aria-label="Filtros de vista general"
+                    onClick={() => setShowFilters((v) => !v)}
                   >
                     <SlidersHorizontal size={16} />
                     Filtros
-                    {Object.values(filters).filter(Boolean).length > 0 && (
-                      <span className="filter-count">
-                        {Object.values(filters).filter(Boolean).length}
-                      </span>
-                    )}
                   </button>
-                </div>
+                )}
+                <button
+                  className="button secondary"
+                  onClick={() =>
+                    csv('portafolio', [
+                      [
+                        'Código',
+                        'Proyecto',
+                        'Estado',
+                        'Responsable',
+                        'Avance %',
+                        'Presupuesto EUR',
+                      ],
+                      ...projects.map((p) => [
+                        p.code,
+                        p.name,
+                        labels[p.status],
+                        p.owner,
+                        p.progress,
+                        p.budget,
+                      ]),
+                    ])
+                  }
+                >
+                  <Download size={16} />
+                  Exportar
+                </button>
+                {canWrite && (
+                  <button className="button primary" onClick={() => create('project')}>
+                    <Plus size={18} />
+                    Nuevo proyecto
+                  </button>
+                )}
               </div>
-              {showFilters && (
-                <div className="advanced-filters">
-                  <label>
-                    Departamento
-                    <select
-                      value={filters.department}
-                      onChange={(e) => setFilters({ ...filters, department: e.target.value })}
-                    >
-                      <option value="">Todos</option>
-                      {w.departments.map((d) => (
-                        <option key={d.id} value={d.id}>
-                          {d.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Proyecto
-                    <select
-                      value={filters.project}
-                      onChange={(e) => setFilters({ ...filters, project: e.target.value })}
-                    >
-                      <option value="">Todos</option>
-                      {w.projects.map((p) => (
-                        <option key={p.id} value={p.id}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Prioridad
-                    <select
-                      value={filters.priority}
-                      onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
-                    >
-                      <option value="">Todas</option>
-                      {['ALTA', 'MEDIA', 'BAJA'].map((s) => (
-                        <option key={s} value={s}>
-                          {labels[s]}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Periodo desde
-                    <input
-                      type="date"
-                      value={filters.from}
-                      onChange={(e) => setFilters({ ...filters, from: e.target.value })}
-                    />
-                  </label>
-                  <label>
-                    Hasta
-                    <input
-                      type="date"
-                      value={filters.to}
-                      onChange={(e) => setFilters({ ...filters, to: e.target.value })}
-                    />
-                  </label>
-                  <button className="text-button" onClick={() => setFilters(emptyFilters)}>
-                    Limpiar
-                  </button>
-                </div>
-              )}
-            </>
+            </div>
           )}
+          {!location.pathname.startsWith('/proyectos/') &&
+            location.pathname !== '/configuracion' &&
+            (location.pathname !== '/' || showFilters) && (
+              <>
+                <div className="filterbar">
+                  <div className="search-field">
+                    <Search size={17} />
+                    <input
+                      aria-label="Buscar proyectos"
+                      placeholder="Buscar por proyecto, código o palabra clave…"
+                      value={filters.search}
+                      onChange={(e) => setFilters({ ...filters, search: e.target.value })}
+                    />
+                    {filters.search && (
+                      <button
+                        aria-label="Borrar búsqueda"
+                        className="icon-button"
+                        onClick={() => setFilters({ ...filters, search: '' })}
+                      >
+                        <X size={14} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="quick-filters">
+                    <select
+                      aria-label="Filtrar estado"
+                      value={filters.status}
+                      onChange={(e) => setFilters({ ...filters, status: e.target.value })}
+                    >
+                      <option value="">Todos los estados</option>
+                      {['PLANIFICADO', 'EN_CURSO', 'EN_RIESGO', 'PAUSADO', 'FINALIZADO'].map(
+                        (s) => (
+                          <option key={s} value={s}>
+                            {labels[s]}
+                          </option>
+                        ),
+                      )}
+                    </select>
+                    <select
+                      aria-label="Filtrar responsable"
+                      value={filters.owner}
+                      onChange={(e) => setFilters({ ...filters, owner: e.target.value })}
+                    >
+                      <option value="">Todos los responsables</option>
+                      {w.users
+                        .filter((u) => w.projects.some((p) => p.owner_id === u.id))
+                        .map((u) => (
+                          <option key={u.id} value={u.id}>
+                            {u.name}
+                          </option>
+                        ))}
+                    </select>
+                    <button
+                      aria-label="Filtros"
+                      className={'button secondary ' + (showFilters ? 'filter-active' : '')}
+                      onClick={() => setShowFilters(!showFilters)}
+                    >
+                      <SlidersHorizontal size={16} />
+                      Filtros
+                      {Object.values(filters).filter(Boolean).length > 0 && (
+                        <span className="filter-count">
+                          {Object.values(filters).filter(Boolean).length}
+                        </span>
+                      )}
+                    </button>
+                  </div>
+                </div>
+                {showFilters && (
+                  <div className="advanced-filters">
+                    <label>
+                      Departamento
+                      <select
+                        value={filters.department}
+                        onChange={(e) => setFilters({ ...filters, department: e.target.value })}
+                      >
+                        <option value="">Todos</option>
+                        {w.departments.map((d) => (
+                          <option key={d.id} value={d.id}>
+                            {d.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Proyecto
+                      <select
+                        value={filters.project}
+                        onChange={(e) => setFilters({ ...filters, project: e.target.value })}
+                      >
+                        <option value="">Todos</option>
+                        {w.projects.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Prioridad
+                      <select
+                        value={filters.priority}
+                        onChange={(e) => setFilters({ ...filters, priority: e.target.value })}
+                      >
+                        <option value="">Todas</option>
+                        {['ALTA', 'MEDIA', 'BAJA'].map((s) => (
+                          <option key={s} value={s}>
+                            {labels[s]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Periodo desde
+                      <DateField
+                        label="Periodo desde"
+                        value={filters.from}
+                        onValueChange={(value) => setFilters({ ...filters, from: value })}
+                      />
+                    </label>
+                    <label>
+                      Hasta
+                      <DateField
+                        label="Periodo hasta"
+                        value={filters.to}
+                        onValueChange={(value) => setFilters({ ...filters, to: value })}
+                      />
+                    </label>
+                    <button className="text-button" onClick={() => setFilters(emptyFilters)}>
+                      Limpiar
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           {error && (
             <div className="error global-error" role="alert">
               {error}
@@ -391,6 +517,32 @@ function Shell() {
             <Route path="/" element={<Overview w={w} projects={projects} open={open} />} />
             <Route path="/portafolio" element={<Portfolio {...props} />} />
             <Route path="/proyectos" element={<Projects {...props} />} />
+            <Route
+              path="/proyectos/:id"
+              element={<ProjectWorkspace {...props} editTask={editTask} />}
+            />
+            <Route path="/tareas" element={<Tasks {...props} edit={editTask} />} />
+            <Route path="/calendario" element={<Calendar {...props} />} />
+            <Route
+              path="/favoritos"
+              element={
+                <Portfolio
+                  {...props}
+                  projects={projects.filter((p) => w.favorites.some((f) => f.project_id === p.id))}
+                />
+              }
+            />
+            {(
+              [
+                ['/cambios', 'changes'],
+                ['/decisiones', 'decisions'],
+                ['/riesgos', 'risks'],
+                ['/comites', 'committees'],
+                ['/control', 'control'],
+              ] as const
+            ).map(([path, kind]) => (
+              <Route key={path} path={path} element={<Governance {...props} kind={kind} />} />
+            ))}
             <Route
               path="/planificacion"
               element={
@@ -411,7 +563,15 @@ function Shell() {
             <Route path="/informes" element={<Reports {...props} />} />
             <Route
               path="/configuracion"
-              element={<SettingsPage w={w} theme={theme} toggleTheme={toggleTheme} />}
+              element={
+                <SettingsPage
+                  w={w}
+                  theme={theme}
+                  preference={preference}
+                  setPreference={setPreference}
+                  toggleTheme={toggleTheme}
+                />
+              }
             />
             <Route
               path="*"
@@ -425,7 +585,7 @@ function Shell() {
           </Routes>
           <footer className="page-footer">
             <span>
-              ProjectOps <span>·</span> Un punto de vista compartido.
+              ProjectOps <span>·</span> Demostración con datos sintéticos
             </span>
             <button
               className="text-button"
@@ -471,6 +631,46 @@ function Shell() {
             ))}
             {!warnings.length && <p>Sin hitos vencidos. Tu seguimiento está al día.</p>}
             <p className="form-hint">Este centro muestra alertas de la planificación actual.</p>
+          </div>
+        </Modal>
+      )}
+      {commands && (
+        <CommandPalette
+          w={w}
+          open={open}
+          task={(t) => setReadTask(t.id)}
+          onClose={() => setCommands(false)}
+        />
+      )}
+      {readTask && w.tasks.find((t) => t.id === readTask) && (
+        <TaskDrawer
+          task={w.tasks.find((t) => t.id === readTask)!}
+          w={w}
+          onClose={() => setReadTask(undefined)}
+          edit={(t) => {
+            setReadTask(undefined);
+            editTask(t);
+          }}
+        />
+      )}
+      {help && (
+        <Modal title="Guía del espacio de trabajo" onClose={() => setHelp(false)}>
+          <div className="detail-content">
+            <h3>Planificación y seguimiento</h3>
+            <p>
+              Consulta el portafolio en tarjetas, tabla, Kanban o cronograma. Abre un proyecto para
+              consultar su planificación, recursos y decisiones.
+            </p>
+            <h3>Accesos rápidos</h3>
+            <p>
+              Cmd/Ctrl + K abre la búsqueda global. Tab desplaza el foco entre acciones y Escape
+              cierra los paneles.
+            </p>
+            <h3>Permisos</h3>
+            <p>
+              PMO y administración gestionan el portafolio. Los jefes de proyecto modifican sus
+              propios proyectos; consulta tiene acceso de lectura.
+            </p>
           </div>
         </Modal>
       )}

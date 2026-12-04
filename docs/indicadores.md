@@ -26,3 +26,12 @@ Todos los importes son EUR, las fechas usan días naturales y el día actual se 
 La curva de la vista general representa la evolución matemática de la última planificación base. La línea discontinua representa el avance real **actual**, no una serie histórica inventada. No se calcula valor ganado ni se estima coste a finalización.
 
 Los filtros globales delimitan proyectos por su responsable, departamento, proyecto, prioridad, estado, texto y solapamiento del periodo del proyecto. Los indicadores y registros relacionados se calculan sobre ese conjunto. Los hitos tienen además su propio filtro de completados, pendientes y vencidos; el directorio incorpora búsqueda de personas y roles.
+
+
+## Salud del proyecto
+
+La salud se calcula al consultar la aplicación y no sustituye al estado operativo guardado. Un proyecto finalizado se considera completado. Un proyecto abierto requiere atención si supera el presupuesto, ha vencido, se retrasa más de 20 puntos porcentuales respecto de la línea base o tiene un bloqueo abierto. Se muestra en observación si el retraso supera 10 puntos o si conserva el estado heredado `EN_RIESGO`. En los demás casos se muestra según lo previsto. El estado heredado se conserva para compatibilidad con los registros anteriores; no se usa como única fuente del indicador de salud.
+
+El calendario muestra fechas persistidas como eventos de día completo: intervalos de actividades, hitos y fechas de comités o revisiones. No asigna horas ficticias ni estima duración de reuniones. En la vista mensual se limita el número visible de eventos y se puede abrir el día para consultar el resto.
+
+La disponibilidad semanal es capacidad menos compromiso actual. Un valor negativo representa exceso de compromiso, no capacidad adicional. El mapa por equipos calcula el máximo simultáneo del equipo en cada semana, sin sumar picos individuales de días distintos.

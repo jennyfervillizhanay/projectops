@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+@org.springframework.core.annotation.Order(1)
 public class DemoData implements CommandLineRunner {
   private final JdbcTemplate db;
   private final PasswordEncoder encoder;
@@ -28,7 +29,7 @@ public class DemoData implements CommandLineRunner {
     if (db.queryForObject("SELECT count(*) FROM users", Integer.class) > 0) return;
     String hash = encoder.encode(password);
     String[][] users = {
-      {"admin", "Elena Martín", "ADMIN", "1"},
+      {"admin", "Jennyfer Villizhañay", "ADMIN", "1"},
       {"pmo", "Clara Navarro", "PMO", "1"},
       {"manager", "Diego Santos", "MANAGER", "2"},
       {"consulta", "Lucía Romero", "VIEWER", "3"},
@@ -218,5 +219,7 @@ public class DemoData implements CommandLineRunner {
         "INSERT INTO change_requests(project_id,title,reason,created_by) VALUES (2,'Ampliación de pruebas de integración','El proveedor requiere un ciclo adicional de validación.',3)");
     db.update(
         "INSERT INTO audit_log(actor,action,entity,entity_id,detail) VALUES ('pmo','CREACIÓN','PORTAFOLIO',0,'Portafolio sintético de demostración inicializado')");
+    db.update(
+        "UPDATE tasks SET status=CASE WHEN progress=100 THEN 'COMPLETADO' WHEN progress>0 THEN 'EN_EJECUCION' ELSE 'PENDIENTE' END");
   }
 }

@@ -1,14 +1,15 @@
-import { ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { login } from '../lib/api';
 export function Login({ onLogin }: { onLogin: () => void }) {
   const [error, setError] = useState(''),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [visible, setVisible] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const d = new FormData(e.currentTarget);
+    setError('');
     setBusy(true);
+    const d = new FormData(e.currentTarget);
     try {
       await login(String(d.get('username')), String(d.get('password')));
       onLogin();
@@ -20,79 +21,69 @@ export function Login({ onLogin }: { onLogin: () => void }) {
   }
   return (
     <div className="login-page">
-      <div className="login-story">
-        <Link className="brand" to="/">
-          <img src="/symbol.svg" alt="" />
-          <span>
-            Project<span>Ops</span>
-          </span>
-        </Link>
-        <div>
-          <div className="eyebrow">PROJECT & PORTFOLIO MANAGEMENT</div>
-          <h1>
-            La claridad que
-            <br />
-            mueve tus proyectos.
-          </h1>
-          <p>Una perspectiva compartida del portafolio, las personas y los próximos pasos.</p>
-          <div className="login-illustration">
-            <div className="illustration-head">
-              <span>PORTAFOLIO</span>
-              <span>PLANIFICACIÓN / EJECUCIÓN</span>
-            </div>
-            {[62, 83, 44, 72].map((v, i) => (
-              <div className="illustration-row" key={i}>
-                <span />
-                <i style={{ marginLeft: i * 35, width: v * 3 }} />
-                <b />
-              </div>
-            ))}
-            <div className="illustration-marker" />
-          </div>
-        </div>
-        <small>Planificar. Coordinar. Avanzar.</small>
+      <div className="login-brand">
+        <img src="/symbol.svg" alt="" />
+        <span>
+          ProjectOps<small>Gestión de proyectos y portafolios</small>
+        </span>
       </div>
-      <div className="login-form-area">
+      <section className="login-card">
+        <div className="login-mark">
+          <img src="/symbol.svg" alt="Símbolo de cuatro piezas ProjectOps" />
+        </div>
+        <h1>Accede a tu espacio</h1>
+        <p>Oficina de gestión de proyectos</p>
         <form onSubmit={submit}>
-          <span className="secure-icon">
-            <ShieldCheck size={26} />
-          </span>
-          <h2>Tu oficina de proyectos.</h2>
-          <p>Inicia sesión para acceder a tu espacio de trabajo.</p>
           <label>
             Usuario
             <input
               autoComplete="username"
               name="username"
               required
-              placeholder="Tu nombre de usuario"
+              placeholder="Tu usuario"
+              autoFocus
             />
           </label>
           <label>
             Contraseña
-            <input
-              autoComplete="current-password"
-              type="password"
-              name="password"
-              required
-              placeholder="Tu contraseña"
-            />
+            <div className="password-field">
+              <input
+                aria-label="Contraseña"
+                autoComplete="current-password"
+                type={visible ? 'text' : 'password'}
+                name="password"
+                required
+                placeholder="Tu contraseña"
+              />
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                onClick={() => setVisible(!visible)}
+              >
+                {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
           </label>
           {error && (
             <p className="error" role="alert">
               {error}
             </p>
           )}
-          <button disabled={busy} className="button primary">
+          <button className="button primary" disabled={busy}>
             {busy ? 'Accediendo…' : 'Entrar en ProjectOps'}
           </button>
-          <div className="login-note">
-            Entorno de demostración con datos sintéticos.
-            <br />
-            Acceso mediante las credenciales de la instalación.
-          </div>
         </form>
-      </div>
+        <div className="login-note">
+          <ShieldCheck size={15} />
+          <span>
+            Demostración · Datos sintéticos
+            <br />
+            Credenciales de tu instalación local.
+          </span>
+        </div>
+      </section>
+      <footer>ProjectOps · Sesión protegida</footer>
     </div>
   );
 }

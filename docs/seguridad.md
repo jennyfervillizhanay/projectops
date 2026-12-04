@@ -38,3 +38,12 @@ El frontend usa el mismo origen y no se habilita CORS para orígenes externos. N
 Se debe configurar HTTPS, `COOKIE_SECURE=true`, credenciales individuales y un procedimiento de aprovisionamiento y recuperación; separar usuarios de migración y ejecución con privilegios mínimos; definir copias de seguridad y probar restauraciones; configurar observabilidad y retención; revisar accesos a datos y requisitos legales. Los puertos de Compose se publican solo en loopback. El limitador de acceso es de una instancia; en un despliegue distribuido requiere estado compartido y un proxy de confianza.
 
 La lectura del espacio devuelve el conjunto de datos sintéticos completo. Un despliegue con grandes volúmenes o aislamiento entre organizaciones necesitaría paginación, límites por organización y permisos de lectura más específicos. Esta entrega no afirma haber verificado un despliegue de producción.
+
+
+## Preferencias y recuperación local
+
+Los favoritos son una preferencia personal. Cualquier persona autenticada puede guardar y retirar sus propios favoritos, incluidas las cuentas de consulta; la API utiliza la identidad de la sesión, sin aceptar un identificador de otra persona.
+
+El restablecimiento local se ejecuta con `python3 scripts/local.py reset-password`. Solicita el usuario y dos veces la contraseña mediante entrada oculta, exige entre 12 caracteres y 72 bytes, transmite el secreto al contenedor mediante variables de entorno de la ejecución puntual y utiliza SQL parametrizado con BCrypt. No lo incorpora a los argumentos de shell, a logs ni a archivos versionados. La API se reinicia al terminar para invalidar sesiones. Esta operación requiere acceso al Docker local y no se expone por HTTP. La nueva contraseña no se escribe en `.env`; `DEMO_PASSWORD` sigue siendo el secreto de la carga inicial, no un registro actualizado de todas las contraseñas.
+
+Para consultar las credenciales iniciales, abre el archivo `.env` local y busca `DEMO_PASSWORD`; el usuario administrador es `admin`. No compartas ese archivo ni lo añadas a Git.

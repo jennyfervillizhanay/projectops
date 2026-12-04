@@ -6,6 +6,7 @@ import type { ModuleProps as Props } from '../lib/types';
 
 export function Resources({ w, projects, create, save, canWrite }: Props) {
   const [mode, setMode] = useState('capacity');
+  const [group, setGroup] = useState('people');
   const ids = new Set(projects.map((p) => p.id)),
     assignments = w.assignments.filter((a) => ids.has(a.project_id));
   const weeks = Array.from({ length: 6 }, (_, i) => {
@@ -15,6 +16,40 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
   });
   const total = w.resources.reduce((s, r) => s + Number(r.weekly_capacity), 0),
     used = w.resources.reduce((s, r) => s + load(assignments, r.id, w.today), 0);
+  const rows =
+    group === 'people'
+      ? w.resources
+      : w.departments
+          .filter((d) => w.resources.some((r) => r.department_id === d.id))
+          .map((d) => ({
+            id: -d.id,
+            user_id: 0,
+            department_id: d.id,
+            department: d.name,
+            name: d.name,
+            speciality:
+              'Equipo · ' +
+              w.resources.filter((r) => r.department_id === d.id).length +
+              ' personas',
+            weekly_capacity: w.resources
+              .filter((r) => r.department_id === d.id)
+              .reduce((s, r) => s + Number(r.weekly_capacity), 0),
+          }));
+  const periodLoad = (r: (typeof rows)[number], from: string, to: string) => {
+    if (r.id > 0) return load(assignments, r.id, from, to);
+    const members = w.resources.filter((m) => m.department_id === r.department_id);
+    let peak = 0;
+    const day = new Date(from + 'T12:00:00');
+    while (day.toISOString().slice(0, 10) <= to) {
+      const iso = day.toISOString().slice(0, 10);
+      peak = Math.max(
+        peak,
+        members.reduce((s, m) => s + load(assignments, m.id, iso), 0),
+      );
+      day.setDate(day.getDate() + 1);
+    }
+    return peak;
+  };
   return (
     <>
       <div className="metric-strip">
@@ -23,12 +58,16 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
           <strong>{number(total)} h</strong>
         </div>
         <div>
-          <span>Carga asignada hoy</span>
+          <span>Horas comprometidas hoy</span>
           <strong>{number(used)} h</strong>
         </div>
         <div>
           <span>Utilización</span>
           <strong>{number(total ? (used / total) * 100 : 0)} %</strong>
+        </div>
+        <div>
+          <span>Disponibilidad semanal</span>
+          <strong>{number(total - used)} h</strong>
         </div>
         <div>
           <span>Sobreasignaciones</span>
@@ -45,6 +84,14 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
         title="Capacidad del equipo"
         action={
           <div className="actions">
+            <select
+              aria-label="Agrupar recursos"
+              value={group}
+              onChange={(e) => setGroup(e.target.value)}
+            >
+              <option value="people">Personas</option>
+              <option value="teams">Equipos</option>
+            </select>
             <div className="segmented">
               <button
                 className={mode === 'capacity' ? 'selected' : ''}
@@ -81,7 +128,7 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
                 </tr>
               </thead>
               <tbody>
-                {w.resources.map((r) => (
+                {rows.map((r) => (
                   <tr key={r.id}>
                     <td>
                       <span className="person">
@@ -96,7 +143,7 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
                     {weeks.map((s) => {
                       const end = new Date(s + 'T12:00:00');
                       end.setDate(end.getDate() + 6);
-                      const hours = load(assignments, r.id, s, end.toISOString().slice(0, 10)),
+                      const hours = periodLoad(r, s, end.toISOString().slice(0, 10)),
                         ratio = (hours / Number(r.weekly_capacity)) * 100;
                       return (
                         <td key={s}>

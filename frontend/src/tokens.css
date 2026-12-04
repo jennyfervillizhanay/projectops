@@ -1,0 +1,109 @@
+:root {
+  color-scheme: light;
+  font-family: 'Geist Variable', Inter, Arial, sans-serif;
+  font-synthesis: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  --bg: #f8f7f9;
+  --surface: #fff;
+  --nav: #f5f5f7;
+  --elevated: #fff;
+  --heading: #18181b;
+  --text: #28282f;
+  --muted: #62626d;
+  --line: #e5e5ea;
+  --hover: #f1f0f5;
+  --accent: #7057a4;
+  --primary: #18181b;
+  --primary-text: #fff;
+  --tint: #eeeaf5;
+  --shadow: 0 3px 12px #29203805;
+  --float-shadow: 0 16px 60px #17122120;
+  --radius-field: 8px;
+  --radius-card: 12px;
+  --radius-panel: 14px;
+  --radius-modal: 16px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --transition: 180ms;
+  --layer-nav: 20;
+  --layer-toast: 100;
+  --glass: color-mix(in srgb, var(--surface) 96%, transparent);
+  --blue: #c5d8f5;
+  --lavender: #d8cff5;
+  --pink: #f4d6ed;
+  --peach: #f9dfbd;
+  --mint: #bcebdd;
+  --sky: #bfe8f0;
+  --coral: #f3c8c5;
+  --blue-ink: #324c73;
+  --lavender-ink: #624e87;
+  --pink-ink: #805072;
+  --peach-ink: #815a2b;
+  --mint-ink: #326957;
+  --sky-ink: #3c6770;
+  --coral-ink: #854d48;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #111111;
+  --nav: #151515;
+  --surface: #1b1b1e;
+  --elevated: #222226;
+  --heading: #f4f4f5;
+  --text: #e2e2e7;
+  --muted: #a1a1aa;
+  --line: #303035;
+  --hover: #28282e;
+  --accent: #d0b8ec;
+  --primary: #eee9f5;
+  --primary-text: #1b1820;
+  --tint: #302b3a;
+  --shadow: 0 3px 12px #0000000c;
+  --float-shadow: 0 20px 70px #0008;
+  --blue: #263b61;
+  --lavender: #403052;
+  --pink: #482443;
+  --peach: #573323;
+  --mint: #35432d;
+  --sky: #254448;
+  --coral: #e7b5df;
+  --blue-ink: #b7d5ff;
+  --lavender-ink: #d9c3ff;
+  --pink-ink: #f4cce9;
+  --peach-ink: #f6d0ad;
+  --mint-ink: #cce4ba;
+  --sky-ink: #b6e3e9;
+  --coral-ink: #352734;
+}
+.color-0 {
+  --project: var(--blue);
+  --project-ink: var(--blue-ink);
+}
+.color-1 {
+  --project: var(--lavender);
+  --project-ink: var(--lavender-ink);
+}
+.color-2 {
+  --project: var(--pink);
+  --project-ink: var(--pink-ink);
+}
+.color-3 {
+  --project: var(--peach);
+  --project-ink: var(--peach-ink);
+}
+.color-4 {
+  --project: var(--mint);
+  --project-ink: var(--mint-ink);
+}
+.color-5 {
+  --project: var(--sky);
+  --project-ink: var(--sky-ink);
+}
+.color-6 {
+  --project: var(--coral);
+  --project-ink: var(--coral-ink);
+}

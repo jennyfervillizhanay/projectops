@@ -1,8 +1,15 @@
 import { Bookmark, FilePenLine, Pencil, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { date, labels, money, number, projectPlanned } from '../lib/metrics';
 import type { Project, Task, Workspace } from '../lib/types';
+import { Budget } from '../pages/Budget';
+import { Governance } from '../pages/Governance';
+import { Milestones } from '../pages/Milestones';
+import { Planning } from '../pages/Planning';
+import { Resources } from '../pages/Resources';
 import type { FormKind } from './Forms';
+import { ProjectSummary } from './ProjectSummary';
 import { Avatar, Badge, Modal, Progress } from './ui';
 export function ProjectDetail({
   p,
@@ -11,7 +18,11 @@ export function ProjectDetail({
   create,
   editTask,
   save,
+  persist,
+  standalone = false,
 }: {
+  standalone?: boolean;
+  persist?: (path: string, method: string, body?: unknown) => Promise<void>;
   p: Project;
   w: Workspace;
   onClose: () => void;
@@ -27,12 +38,52 @@ export function ProjectDetail({
   const tasks = w.tasks.filter((t) => t.project_id === p.id);
   const milestones = w.milestones.filter((m) => m.project_id === p.id);
   const changes = w.changes.filter((c) => c.project_id === p.id);
-  return (
-    <Modal title={p.code + ' · Ficha de proyecto'} onClose={onClose} drawer>
+  const moduleProps = {
+    w,
+    projects: [p],
+    open: () => {},
+    create: (kind: FormKind) => create(kind, p),
+    save,
+    persist,
+    canWrite: can,
+  };
+  const content = (
+    <>
       <div className="detail-title">
+        {standalone && (
+          <small className="subtle">
+            {p.code} · {p.program}
+          </small>
+        )}
         <Badge value={p.status} />
         <h2>{p.name}</h2>
         <p>{p.description}</p>
+        {standalone && (
+          <div className="project-header-facts">
+            <span className="person">
+              <Avatar name={p.owner} small />
+              {p.owner}
+            </span>
+            <span>
+              Fecha objetivo <b>{date(p.end_date)}</b>
+            </span>
+            <span>
+              Avance <b>{number(Number(p.progress))} %</b>
+            </span>
+            <span>
+              Prioridad <b>{labels[p.priority]}</b>
+            </span>
+          </div>
+        )}
+        {!standalone && (
+          <Link
+            className="text-button project-space-link"
+            to={'/proyectos/' + p.id}
+            onClick={onClose}
+          >
+            Abrir espacio de proyecto
+          </Link>
+        )}
         <div className="actions">
           {can && (
             <>
@@ -49,14 +100,72 @@ export function ProjectDetail({
         </div>
       </div>
       <div className="detail-tabs">
-        {['resumen', 'actividades', 'raci', 'cambios', 'historial'].map((t) => (
+        {(standalone
+          ? [
+              'resumen',
+              'planificacion',
+              'edt',
+              'actividades',
+              'equipo',
+              'raci',
+              'presupuesto',
+              'hitos',
+              'dependencias',
+              'cambios',
+              'decisiones',
+              'historial',
+            ]
+          : ['resumen', 'actividades', 'raci', 'cambios', 'historial']
+        ).map((t) => (
           <button key={t} className={tab === t ? 'active' : ''} onClick={() => setTab(t)}>
-            {t === 'raci' ? 'RACI' : t.charAt(0).toUpperCase() + t.slice(1)}
+            {(
+              {
+                raci: 'Matriz RACI',
+                planificacion: 'Planificación',
+                edt: 'EDT',
+                historial: 'Actividad',
+                actividades: 'Actividades',
+                dependencias: 'Dependencias y bloqueos',
+              } as Record<string, string>
+            )[t] || t.charAt(0).toUpperCase() + t.slice(1)}
           </button>
         ))}
       </div>
       <div className="detail-content">
-        {tab === 'resumen' && (
+        {['planificacion', 'edt'].includes(tab) && (
+          <Planning
+            w={w}
+            projects={[p]}
+            edit={editTask}
+            create={() => create('task', p)}
+            depend={() => create('dependency', p)}
+            save={save}
+            canWrite={can}
+            initialView={tab === 'edt' ? 'edt' : 'gantt'}
+          />
+        )}
+        {tab === 'equipo' && <Resources {...moduleProps} />}
+        {tab === 'presupuesto' && <Budget {...moduleProps} />}
+        {tab === 'hitos' && <Milestones {...moduleProps} />}
+        {tab === 'dependencias' && (
+          <>
+            <h3>Relaciones entre actividades</h3>
+            {w.dependencies
+              .filter((d) => tasks.some((t) => t.id === d.predecessor_id))
+              .map((d) => (
+                <div className="detail-row" key={d.predecessor_id + '-' + d.successor_id}>
+                  {tasks.find((t) => t.id === d.predecessor_id)?.name} →{' '}
+                  {tasks.find((t) => t.id === d.successor_id)?.name}
+                </div>
+              ))}
+            <Governance {...moduleProps} kind="risks" />
+          </>
+        )}
+        {tab === 'decisiones' && <Governance {...moduleProps} kind="decisions" />}
+        {tab === 'resumen' && standalone && (
+          <ProjectSummary p={p} w={w} tab={setTab} editTask={editTask} />
+        )}
+        {tab === 'resumen' && !standalone && (
           <>
             <div className="detail-facts">
               <div>
@@ -88,6 +197,10 @@ export function ProjectDetail({
                   {money(Number(p.budget))} / {money(Number(p.spent))}
                 </b>
               </div>
+            </div>
+            <div className="detail-row">
+              <span>Alineación estratégica</span>
+              <b>{p.strategic_goal}</b>
             </div>
             <h3>Avance del proyecto</h3>
             <Progress value={Number(p.progress)} />
@@ -235,6 +348,13 @@ export function ProjectDetail({
               </div>
             ))}
       </div>
+    </>
+  );
+  return standalone ? (
+    <section className="project-workspace">{content}</section>
+  ) : (
+    <Modal title={p.code + ' · Ficha de proyecto'} onClose={onClose} drawer>
+      {content}
     </Modal>
   );
 }

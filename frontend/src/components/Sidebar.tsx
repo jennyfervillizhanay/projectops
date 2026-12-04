@@ -1,4 +1,5 @@
-import { ChevronDown, LogOut, Settings } from 'lucide-react';
+import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
+import { useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { labels } from '../lib/metrics';
 import { nav } from '../lib/navigation';
@@ -7,59 +8,97 @@ import { Avatar } from './ui';
 export function Sidebar({
   mobile,
   w,
-  onNotifications,
   onLogout,
+  collapsed,
+  toggleCollapsed,
 }: {
   mobile: boolean;
   w: Workspace;
-  onNotifications: () => void;
   onLogout: () => void;
+  collapsed: boolean;
+  toggleCollapsed: () => void;
 }) {
+  const [closed, setClosed] = useState<string[]>(() =>
+    JSON.parse(localStorage.getItem('projectops-nav-groups') || '[]'),
+  );
+  const groups = [...new Set(nav.map((n) => n.group))];
   return (
-    <aside className={'sidebar ' + (mobile ? 'mobile-open' : '')}>
-      <Link className="brand" to="/">
-        <img src="/symbol.svg" alt="Isotipo ProjectOps" />
+    <aside className={'sidebar ' + (mobile ? 'mobile-open' : '') + (collapsed ? ' collapsed' : '')}>
+      <div className="brand-row">
+        <Link className="brand" to="/">
+          <img src="/symbol.svg" alt="Isotipo ProjectOps" />
+          <span>
+            ProjectOps<small>Gestión de proyectos y portafolios</small>
+          </span>
+        </Link>
+        <button
+          className="icon-button collapse-button"
+          aria-label={collapsed ? 'Expandir navegación' : 'Contraer navegación'}
+          title={collapsed ? 'Expandir navegación' : 'Contraer navegación'}
+          onClick={toggleCollapsed}
+        >
+          {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
+        </button>
+      </div>
+      <div className="workspace-switch">
+        <span className="workspace-icon">PMO</span>
         <span>
-          Project<span>Ops</span>
-          <small>PROJECT & PORTFOLIO</small>
+          Oficina de proyectos<small>Demostración</small>
         </span>
-      </Link>
-      <button className="workspace-switch" onClick={onNotifications}>
-        <span className="workspace-icon">P</span>
-        <span>
-          Oficina de proyectos<small>Espacio corporativo</small>
-        </span>
-        <ChevronDown size={15} />
-      </button>
-      <div className="nav-caption">ESPACIO DE TRABAJO</div>
+      </div>
       <nav>
-        {nav.map((n) => (
-          <NavLink key={n.path} to={n.path} end={n.path === '/'}>
-            <n.icon size={19} />
-            <span>{n.label}</span>
-            {n.path === '/proyectos' && <small>{w.projects.length}</small>}
-          </NavLink>
+        {groups.map((group) => (
+          <section className="nav-group" key={group}>
+            <button
+              className="nav-caption"
+              aria-expanded={!closed.includes(group)}
+              onClick={() =>
+                setClosed((old) => {
+                  const next = old.includes(group)
+                    ? old.filter((g) => g !== group)
+                    : [...old, group];
+                  localStorage.setItem('projectops-nav-groups', JSON.stringify(next));
+                  return next;
+                })
+              }
+            >
+              {group}
+              <ChevronDown size={12} />
+            </button>
+            {(!closed.includes(group) || collapsed) &&
+              nav
+                .filter((n) => n.group === group)
+                .map((n) => (
+                  <NavLink
+                    key={n.path}
+                    to={n.path}
+                    end={n.path === '/'}
+                    title={collapsed ? n.label : undefined}
+                  >
+                    <n.icon size={18} />
+                    <span>{n.label}</span>
+                    {n.path === '/proyectos' && <small>{w.projects.length}</small>}
+                  </NavLink>
+                ))}
+          </section>
         ))}
       </nav>
       <div className="sidebar-bottom">
-        <div className="workspace-health">
-          <span className="live-dot" />
-          <span>
-            Portafolio conectado<small>Datos sintéticos de demostración</small>
-          </span>
-        </div>
-        <NavLink className="settings-link" to="/configuracion">
-          <Settings size={19} />
-          Configuración
-        </NavLink>
-        <button className="user-profile" onClick={onLogout}>
+        <div className="user-profile">
           <Avatar name={w.me.name} />
           <span>
             {w.me.name}
             <small>{labels[w.me.role]}</small>
           </span>
-          <LogOut size={17} />
-        </button>
+          <button
+            className="icon-button"
+            title="Cerrar sesión"
+            aria-label="Cerrar sesión"
+            onClick={onLogout}
+          >
+            <LogOut size={17} />
+          </button>
+        </div>
       </div>
     </aside>
   );

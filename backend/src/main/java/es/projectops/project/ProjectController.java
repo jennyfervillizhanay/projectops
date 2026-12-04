@@ -42,7 +42,12 @@ public class ProjectController {
   }
 
   public record ChangeInput(
-      @NotBlank @Size(max = 180) String title, @NotBlank @Size(max = 4000) String reason) {}
+      @NotBlank @Size(max = 180) String title,
+      @NotBlank @Size(max = 4000) String reason,
+      @Size(max = 4000) String scopeImpact,
+      @Min(-3650) @Max(3650) Integer timeImpact,
+      @DecimalMin("-999999999") @DecimalMax("999999999") java.math.BigDecimal budgetImpact,
+      @Positive Long ownerId) {}
 
   @PostMapping("/{id}/changes")
   @Transactional
@@ -50,10 +55,14 @@ public class ProjectController {
       @PathVariable long id, @Valid @RequestBody ChangeInput input, Authentication auth) {
     service.access(id);
     db.update(
-        "INSERT INTO change_requests(project_id,title,reason,created_by) SELECT ?,?,?,id FROM users WHERE username=?",
+        "INSERT INTO change_requests(project_id,title,reason,created_by,scope_impact,time_impact,budget_impact,owner_id) SELECT ?,?,?,id,?,?,?,? FROM users WHERE username=?",
         id,
         input.title,
         input.reason,
+        input.scopeImpact == null ? "" : input.scopeImpact,
+        input.timeImpact == null ? 0 : input.timeImpact,
+        input.budgetImpact == null ? java.math.BigDecimal.ZERO : input.budgetImpact,
+        input.ownerId,
         auth.getName());
     service.audit("SOLICITUD_CAMBIO", "PROYECTO", id, input.title);
   }

@@ -16,6 +16,8 @@ export interface Project {
   spent: number;
   progress: number;
   version: number;
+  strategic_goal: string;
+  program: string;
 }
 export interface User {
   id: number;
@@ -36,6 +38,10 @@ export interface Task {
   end_date: string;
   progress: number;
   effort: number;
+  status: TaskStatus;
+  priority: string;
+  actual_start: string | null;
+  actual_end: string | null;
 }
 export interface Milestone {
   id: number;
@@ -74,6 +80,8 @@ export interface Baseline {
 }
 export interface Workspace {
   me: User;
+  governance: GovernanceEntry[];
+  favorites: { project_id: number }[];
   users: User[];
   departments: { id: number; name: string }[];
   projects: Project[];
@@ -97,6 +105,11 @@ export interface Workspace {
     project_id: number;
     title: string;
     reason: string;
+    scope_impact: string;
+    time_impact: number;
+    budget_impact: number;
+    owner_id: number | null;
+    resolution: string;
     status: string;
     author: string;
     created_at: string;
@@ -125,6 +138,7 @@ export interface Filters {
 }
 
 export interface ModuleProps {
+  persist?: (path: string, method: string, body?: unknown) => Promise<void>;
   w: Workspace;
   projects: Project[];
   open: (p: Project) => void;
@@ -143,3 +157,20 @@ export type FormKind =
   | 'change'
   | 'report'
   | 'raci';
+
+export type TaskStatus = 'PENDIENTE' | 'EN_EJECUCION' | 'EN_REVISION' | 'BLOQUEADO' | 'COMPLETADO';
+export interface GovernanceEntry {
+  id: number;
+  project_id: number;
+  kind: string;
+  title: string;
+  context: string;
+  alternatives: string;
+  impact: string;
+  owner_id: number;
+  owner: string;
+  due_date: string;
+  severity: string;
+  status: string;
+  created_at: string;
+}

@@ -4,7 +4,7 @@ async function signIn(page: Page, username = 'admin') {
   await page.getByLabel('Usuario', { exact: true }).fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
   await page.getByRole('button', { name: 'Entrar en ProjectOps' }).click();
-  await expect(page.getByRole('heading', { name: 'Vista general.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vista general' })).toBeVisible();
 }
 test('nueve módulos, filtros, temas y exportación', async ({ page }) => {
   await signIn(page);
@@ -15,17 +15,17 @@ test('nueve módulos, filtros, temas y exportación', async ({ page }) => {
     animations: 'disabled',
   });
   for (const [path, heading] of [
-    ['/portafolio', 'Portafolio.'],
-    ['/proyectos', 'Proyectos.'],
-    ['/planificacion', 'Planificación.'],
-    ['/recursos', 'Recursos.'],
-    ['/hitos', 'Hitos y entregables.'],
-    ['/presupuesto', 'Presupuesto.'],
-    ['/informes', 'Informes.'],
-    ['/configuracion', 'Configuración.'],
+    ['/portafolio', 'Portafolio'],
+    ['/proyectos', 'Proyectos'],
+    ['/planificacion', 'Planificación'],
+    ['/recursos', 'Recursos y capacidad'],
+    ['/hitos', 'Hitos y entregables'],
+    ['/presupuesto', 'Presupuestos'],
+    ['/informes', 'Informes'],
+    ['/configuracion', 'Configuración'],
   ]) {
     await page.goto(path);
-    await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
     if (path === '/planificacion')
       await page.screenshot({
         path: '../docs/planificacion.png',
@@ -77,7 +77,7 @@ test('proyecto completo desde creación hasta cierre y persistencia', async ({ p
   await page.getByRole('button', { name: 'Editar proyecto' }).click();
   await page.getByRole('combobox', { name: 'Estado', exact: true }).selectOption('EN_CURSO');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.locator('dialog.modal')).not.toBeVisible();
+  await expect(page.locator('dialog form')).toHaveCount(0);
   await page.getByRole('button', { name: 'Actividades', exact: true }).click();
   await page.getByRole('button', { name: 'Nueva actividad' }).click();
   await page.getByLabel('Nombre de la actividad').fill('Entrega validada');
@@ -85,10 +85,10 @@ test('proyecto completo desde creación hasta cierre y persistencia', async ({ p
   await page.getByLabel('Fin', { exact: true }).fill('2026-12-10');
   await page.getByLabel('Avance real (%)').fill('0');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.locator('dialog.modal')).not.toBeVisible();
+  await expect(page.locator('dialog form')).toHaveCount(0);
   await page.getByRole('button', { name: 'Línea base', exact: true }).click();
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.locator('dialog.modal')).not.toBeVisible();
+  await expect(page.locator('dialog form')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await page.goto('/planificacion');
   await page.getByLabel('Buscar proyectos').fill('Órbita');
@@ -108,7 +108,7 @@ test('proyecto completo desde creación hasta cierre y persistencia', async ({ p
   await expect(page.getByLabel('Inicio', { exact: true })).toHaveValue('2026-12-08');
   await page.getByLabel('Avance real (%)').fill('100');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.locator('dialog.modal')).not.toBeVisible();
+  await expect(page.locator('dialog form')).toHaveCount(0);
   await page.goto('/proyectos');
   await page.getByLabel('Buscar proyectos').fill('Órbita');
   await page
@@ -118,7 +118,7 @@ test('proyecto completo desde creación hasta cierre y persistencia', async ({ p
   await page.getByRole('button', { name: 'Editar proyecto' }).click();
   await page.getByRole('combobox', { name: 'Estado', exact: true }).selectOption('FINALIZADO');
   await page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await expect(page.locator('dialog.modal')).not.toBeVisible();
+  await expect(page.locator('dialog form')).toHaveCount(0);
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await page.reload();
   await page.getByLabel('Buscar proyectos').fill('Órbita');
@@ -144,7 +144,9 @@ test('vista móvil sin desbordamiento de la página', async ({ page }) => {
   await signIn(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   await page.getByRole('button', { name: 'Abrir navegación' }).click();
-  await page.getByRole('link', { name: 'Recursos', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Recursos.', exact: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Recursos y capacidad', exact: true }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Recursos y capacidad', exact: true }),
+  ).toBeVisible();
   await page.screenshot({ path: '../docs/movil.png', fullPage: true, animations: 'disabled' });
 });

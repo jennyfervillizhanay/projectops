@@ -31,7 +31,8 @@ public class PlanningService {
       @NotNull LocalDate startDate,
       @NotNull LocalDate endDate,
       @Min(0) @Max(100) int progress,
-      @NotNull @DecimalMin("0.01") BigDecimal effort) {}
+      @NotNull @DecimalMin("0.01") BigDecimal effort,
+      @Pattern(regexp = "ALTA|MEDIA|BAJA") String priority) {}
 
   @Transactional
   public void create(TaskInput t) {
@@ -118,6 +119,10 @@ public class PlanningService {
               t.progress,
               t.effort);
     }
+    db.update(
+        "UPDATE tasks SET status=CASE WHEN progress=100 THEN 'COMPLETADO' WHEN progress=0 THEN 'PENDIENTE' WHEN status IN ('COMPLETADO','PENDIENTE') THEN 'EN_EJECUCION' ELSE status END,actual_end=CASE WHEN progress=100 THEN actual_end ELSE NULL END WHERE id=?",
+        id);
+    db.update("UPDATE tasks SET priority=COALESCE(?,priority) WHERE id=?", t.priority, id);
     service.audit(
         "PLANIFICACIÓN",
         "TAREA",
@@ -222,7 +227,8 @@ public class PlanningService {
   @Transactional
   public void decide(long id, Decision input) {
     if (db.update(
-            "UPDATE change_requests SET status=? WHERE id=? AND status='PENDIENTE'",
+            "UPDATE change_requests SET status=?,resolution=CASE WHEN ?='APROBADO' THEN 'Aprobado por PMO. Aplicar el cambio validado desde la planificación.' ELSE 'Solicitud rechazada por PMO.' END WHERE id=? AND status='PENDIENTE'",
+            input.status,
             input.status,
             id)
         == 0) throw new IllegalArgumentException("La solicitud ya fue resuelta.");

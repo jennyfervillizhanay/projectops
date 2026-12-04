@@ -1,29 +1,21 @@
 import {
   Activity,
   CalendarDays,
-  CheckCheck,
   ChevronRight,
+  Clock3,
   Flag,
   FolderKanban,
   TriangleAlert,
+  UsersRound,
   Wallet,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Area,
-  AreaChart,
-  CartesianGrid,
-  Cell,
-  Pie,
-  PieChart,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
+import { ProjectCard } from '../components/ProjectCard';
 import { Avatar, Badge, Empty, Panel, Progress } from '../components/ui';
 import { compactMoney, date, load, number, projectPlanned } from '../lib/metrics';
+import { health, projectTone } from '../lib/product';
 import type { Project, Workspace } from '../lib/types';
 export function ProjectTable({
   projects,
@@ -51,7 +43,7 @@ export function ProjectTable({
             <tr key={p.id}>
               <td>
                 <button className="project-name" onClick={() => open(p)}>
-                  <span className={'project-symbol tone-' + (p.id % 4)}>{p.name.slice(0, 1)}</span>
+                  <span className={'project-symbol ' + projectTone(p.id)}>{p.name[0]}</span>
                   <span>
                     {p.name}
                     <small>
@@ -80,14 +72,14 @@ export function ProjectTable({
                   aria-label={'Abrir ' + p.name}
                   onClick={() => open(p)}
                 >
-                  <ChevronRight size={17} />
+                  <ChevronRight size={16} />
                 </button>
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {projects.length === 0 && <Empty />}
+      {!projects.length && <Empty />}
     </div>
   );
 }
@@ -100,272 +92,310 @@ export function Overview({
   projects: Project[];
   open: (p: Project) => void;
 }) {
+  const [state, setState] = useState('all');
   const ids = new Set(projects.map((p) => p.id));
-  const milestones = w.milestones.filter((m) => ids.has(m.project_id));
-  const upcoming = milestones
-    .filter((m) => !m.completed)
-    .sort((a, b) => a.due_date.localeCompare(b.due_date))
-    .slice(0, 3);
-  const total = projects.length;
-  const active = projects.filter((p) => ['EN_CURSO', 'EN_RIESGO'].includes(p.status)).length;
-  const finished = projects.filter((p) => p.status === 'FINALIZADO').length;
+  const milestones = w.milestones.filter((m) => ids.has(m.project_id)),
+    pending = milestones
+      .filter((m) => !m.completed)
+      .sort((a, b) => a.due_date.localeCompare(b.due_date));
+  const assigned = w.resources.reduce(
+      (s, r) =>
+        s +
+        load(
+          w.assignments.filter((a) => ids.has(a.project_id)),
+          r.id,
+          w.today,
+        ),
+      0,
+    ),
+    capacity = w.resources.reduce((s, r) => s + Number(r.weekly_capacity), 0),
+    ratio = capacity ? (assigned / capacity) * 100 : 0;
   const budget = projects.reduce((s, p) => s + Number(p.budget), 0),
     spent = projects.reduce((s, p) => s + Number(p.spent), 0);
-  const actual = total ? projects.reduce((s, p) => s + Number(p.progress), 0) / total : 0;
-  const plan = total ? projects.reduce((s, p) => s + projectPlanned(p, w), 0) / total : 0;
-  const distribution = [
-    {
-      name: 'En curso',
-      value: projects.filter((p) => p.status === 'EN_CURSO').length,
-      color: '#245864',
-    },
-    {
-      name: 'En riesgo',
-      value: projects.filter((p) => p.status === 'EN_RIESGO').length,
-      color: '#d8a660',
-    },
-    {
-      name: 'Planificados',
-      value: projects.filter((p) => p.status === 'PLANIFICADO').length,
-      color: '#a6bac4',
-    },
-    { name: 'Finalizados', value: finished, color: '#739b8d' },
-    {
-      name: 'Pausados',
-      value: projects.filter((p) => p.status === 'PAUSADO').length,
-      color: '#b9bdc2',
-    },
-  ].filter((d) => d.value);
-  const curve = Array.from({ length: 7 }, (_, i) => {
-    const d = new Date(w.today + 'T12:00:00');
-    d.setDate(d.getDate() - 42 + i * 7);
-    const asOf = d.toISOString().slice(0, 10);
-    return {
-      name: d.toLocaleDateString('es-ES', { day: '2-digit', month: 'short' }),
-      plan: Math.round(
-        total ? projects.reduce((s, p) => s + projectPlanned(p, w, asOf), 0) / total : 0,
-      ),
-    };
-  });
-  const over = w.resources.filter(
-    (r) =>
-      load(
-        w.assignments.filter((a) => ids.has(a.project_id)),
-        r.id,
-        w.today,
-      ) > Number(r.weekly_capacity),
-  ).length;
+  const attention = projects.filter((p) => health(p, w).level !== 'healthy');
+  const committees = w.governance.filter(
+    (g) => ids.has(g.project_id) && g.kind === 'COMITE' && g.status === 'ABIERTO',
+  );
+  const changes = w.changes.filter((c) => ids.has(c.project_id) && c.status === 'PENDIENTE');
+  const featured = projects
+    .filter(
+      (p) =>
+        state === 'all' ||
+        (state === 'active'
+          ? ['EN_CURSO', 'EN_RIESGO'].includes(p.status)
+          : state === 'closed'
+            ? p.status === 'FINALIZADO'
+            : p.status === 'PLANIFICADO'),
+    )
+    .slice(0, 3);
+  const resourceChart = [
+    { name: 'Asignado', value: Math.min(assigned, capacity), color: '#BCEBDD' },
+    { name: 'Disponible', value: Math.max(0, capacity - assigned), color: 'var(--line)' },
+  ];
   return (
     <>
       <div className="kpi-grid">
         {[
           {
             label: 'Proyectos activos',
-            value: String(active).padStart(2, '0'),
-            note: `${total} proyectos en el portafolio`,
+            value: String(
+              projects.filter((p) => ['EN_CURSO', 'EN_RIESGO'].includes(p.status)).length,
+            ).padStart(2, '0'),
+            note: `${projects.length} iniciativas en seguimiento`,
             icon: FolderKanban,
-            tag: 'En ejecución',
+            color: 0,
+            to: '/proyectos',
           },
           {
-            label: 'Avance del portafolio',
-            value: number(actual) + ' %',
-            note: `${number(plan)} % planificado`,
-            icon: Activity,
-            tag: `${number(actual - plan, 1)} pp`,
-          },
-          {
-            label: 'Hitos completados',
-            value: `${milestones.filter((m) => m.completed).length}/${milestones.length}`,
-            note: `${milestones.filter((m) => !m.completed && m.due_date < w.today).length} hitos fuera de plazo`,
+            label: 'Hitos pendientes',
+            value: String(pending.length).padStart(2, '0'),
+            note: `${pending.filter((m) => m.due_date < w.today).length} vencidos · ${milestones.filter((m) => m.completed).length} completados`,
             icon: Flag,
-            tag: 'Seguimiento',
+            color: 1,
+            to: '/hitos',
           },
           {
-            label: 'Presupuesto ejecutado',
-            value: compactMoney(spent),
-            note: `de ${compactMoney(budget)} aprobados`,
+            label: 'Presupuesto aprobado',
+            value: compactMoney(budget),
+            note: `${compactMoney(spent)} ejecutados`,
             icon: Wallet,
-            tag: `${number(budget ? (spent / budget) * 100 : 0)} %`,
+            color: 3,
+            to: '/presupuesto',
+          },
+          {
+            label: 'Capacidad asignada',
+            value: number(ratio) + ' %',
+            note: `${assigned} h de ${capacity} h semanales`,
+            icon: UsersRound,
+            color: 4,
+            to: '/recursos',
           },
         ].map((k) => (
-          <section className="kpi" key={k.label}>
-            <div className="kpi-top">
-              <span>{k.label}</span>
-              <k.icon size={18} />
+          <Link className={'kpi color-' + k.color} to={k.to} key={k.label}>
+            <span className="kpi-icon">
+              <k.icon size={25} />
+            </span>
+            <div>
+              <span className="kpi-label">{k.label}</span>
+              <strong>{k.value}</strong>
+              <small>{k.note}</small>
             </div>
-            <strong>{k.value}</strong>
-            <div className="kpi-bottom">
-              <span>{k.note}</span>
-              <small>{k.tag}</small>
-            </div>
-          </section>
+          </Link>
         ))}
       </div>
       <div className="dashboard-grid">
         <Panel
-          title="El plan y la realidad, en perspectiva"
-          eyebrow="EVOLUCIÓN DEL PORTAFOLIO"
-          className="evolution"
-          action={<span className="subtle">Últimas 6 semanas</span>}
+          title="Proyectos en seguimiento"
+          className="featured-panel"
+          action={
+            <Link className="text-button" to="/portafolio">
+              Ver portafolio <ChevronRight size={16} />
+            </Link>
+          }
         >
-          <div className="chart-summary">
-            <strong>
-              {number(plan)}
-              <small>%</small>
-            </strong>
-            <span>
-              avance de la línea base
-              <br />
-              <b>{number(actual)} % de avance real actual</b>
-            </span>
-            <div className="chart-legend">
-              <i />
-              Planificado <i className="outline" />
-              Real actual
-            </div>
+          <div className="state-tabs">
+            {[
+              ['all', 'Todos'],
+              ['active', 'En ejecución'],
+              ['planned', 'Planificados'],
+              ['closed', 'Cerrados'],
+            ].map(([id, label]) => (
+              <button
+                className={state === id ? 'selected' : ''}
+                key={id}
+                onClick={() => setState(id)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="area-chart">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={curve} margin={{ top: 10, right: 14, left: -25, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="area" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#689eaa" stopOpacity={0.3} />
-                    <stop offset="100%" stopColor="#689eaa" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid vertical={false} stroke="var(--line)" strokeDasharray="4 5" />
-                <XAxis
-                  dataKey="name"
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 12, fill: 'var(--muted)' }}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  tickFormatter={(v) => v + '%'}
-                  axisLine={false}
-                  tickLine={false}
-                  tick={{ fontSize: 11, fill: 'var(--muted)' }}
-                />
-                <Tooltip
-                  formatter={(v) => [v + ' %', 'Planificado']}
-                  contentStyle={{
-                    background: 'var(--surface)',
-                    border: '1px solid var(--line)',
-                    borderRadius: 8,
-                  }}
-                />
-                <ReferenceLine y={actual} stroke="#638c97" strokeDasharray="4 5" />
-                <Area
-                  isAnimationActive={false}
-                  type="monotone"
-                  dataKey="plan"
-                  stroke="#447b88"
-                  strokeWidth={2.5}
-                  fill="url(#area)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="featured-cards">
+            {featured.map((p) => (
+              <ProjectCard key={p.id} p={p} w={w} open={open} />
+            ))}
           </div>
-          <div className="chart-foot">
-            <span className="live-dot" /> Planificación calculada sobre la última línea base de cada
-            proyecto
+          {!featured.length && <Empty />}
+        </Panel>
+        <Panel
+          title="Requieren atención"
+          className="attention-panel"
+          action={
+            <Link className="text-button" to="/control">
+              Ver seguimiento <ChevronRight size={16} />
+            </Link>
+          }
+        >
+          <div className="attention-list">
+            {attention.slice(0, 3).map((p) => (
+              <button key={p.id} onClick={() => open(p)}>
+                <span className={'list-icon ' + projectTone(p.id)}>
+                  <TriangleAlert size={21} />
+                </span>
+                <span>
+                  <b>{p.name}</b>
+                  <small>
+                    {number(Number(p.progress) - projectPlanned(p, w), 1)} pp frente al plan
+                  </small>
+                </span>
+                <span className={'health ' + health(p, w).level}>{health(p, w).label}</span>
+              </button>
+            ))}
+            {changes.slice(0, 1).map((c) => (
+              <button
+                key={'c' + c.id}
+                onClick={() => open(projects.find((p) => p.id === c.project_id)!)}
+              >
+                <span className="list-icon color-1">
+                  <Clock3 size={21} />
+                </span>
+                <span>
+                  <b>{c.title}</b>
+                  <small>Solicitud pendiente de aprobación</small>
+                </span>
+              </button>
+            ))}
+            {committees.slice(0, 1).map((g) => (
+              <button
+                key={'g' + g.id}
+                onClick={() => open(projects.find((p) => p.id === g.project_id)!)}
+              >
+                <span className="list-icon color-4">
+                  <CalendarDays size={20} />
+                </span>
+                <span>
+                  <b>{g.title}</b>
+                  <small>
+                    {date(g.due_date)} · {g.owner}
+                  </small>
+                </span>
+              </button>
+            ))}
+            {!attention.length && !changes.length && (
+              <Empty text="Sin intervenciones pendientes." />
+            )}
           </div>
         </Panel>
-        <Panel title="Estado del portafolio" eyebrow="DISTRIBUCIÓN" className="distribution">
-          <div className="donut">
-            <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  isAnimationActive={false}
-                  data={distribution}
-                  innerRadius={66}
-                  outerRadius={83}
-                  paddingAngle={5}
-                  dataKey="value"
-                  stroke="none"
-                >
-                  {distribution.map((d) => (
-                    <Cell key={d.name} fill={d.color} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </ResponsiveContainer>
-            <div className="donut-label">
-              <strong>{String(total).padStart(2, '0')}</strong>
-              <span>proyectos</span>
+        <Panel
+          title="Próximos hitos"
+          className="horizon"
+          action={
+            <Link className="text-button" to="/calendario">
+              Ver calendario <ChevronRight size={16} />
+            </Link>
+          }
+        >
+          <div className="compact-list">
+            {pending.slice(0, 4).map((m) => (
+              <button key={m.id} onClick={() => open(projects.find((p) => p.id === m.project_id)!)}>
+                <span className={'list-icon ' + projectTone(m.project_id)}>
+                  <Flag size={17} />
+                </span>
+                <span>
+                  <b>{m.name}</b>
+                  <small>{m.project.split(' · ')[0]}</small>
+                </span>
+                <time>{date(m.due_date)}</time>
+              </button>
+            ))}
+            {!pending.length && <Empty />}
+          </div>
+        </Panel>
+        <Panel
+          title="Capacidad del equipo"
+          className="capacity-panel"
+          action={
+            <Link className="text-button" to="/recursos">
+              Ver detalle <ChevronRight size={16} />
+            </Link>
+          }
+        >
+          <div className="capacity-summary">
+            <div className="capacity-donut">
+              <ResponsiveContainer width="100%" height="100%">
+                <PieChart>
+                  <Pie
+                    isAnimationActive={false}
+                    data={resourceChart}
+                    dataKey="value"
+                    innerRadius={45}
+                    outerRadius={58}
+                    stroke="none"
+                    startAngle={90}
+                    endAngle={-270}
+                  >
+                    {resourceChart.map((d) => (
+                      <Cell fill={d.color} key={d.name} />
+                    ))}
+                  </Pie>
+                  <Tooltip />
+                </PieChart>
+              </ResponsiveContainer>
+              <strong>
+                {number(ratio)}
+                <small>%</small>
+              </strong>
+            </div>
+            <div>
+              <b>{capacity - assigned} h</b>
+              <span>disponibles por semana</span>
+              <small>{assigned} h comprometidas</small>
             </div>
           </div>
-          <div className="distribution-legend">
-            {distribution.map((d) => (
-              <div key={d.name}>
-                <i style={{ background: d.color }} />
-                {d.name}
-                <b>{String(d.value).padStart(2, '0')}</b>
+          <div className="capacity-groups">
+            {w.departments
+              .filter((d) => w.resources.some((r) => r.department_id === d.id))
+              .slice(0, 3)
+              .map((d, i) => {
+                const resources = w.resources.filter((r) => r.department_id === d.id),
+                  cap = resources.reduce((s, r) => s + Number(r.weekly_capacity), 0),
+                  use = resources.reduce(
+                    (s, r) =>
+                      s +
+                      load(
+                        w.assignments.filter((a) => ids.has(a.project_id)),
+                        r.id,
+                        w.today,
+                      ),
+                    0,
+                  );
+                return (
+                  <div key={d.id} className={'color-' + i}>
+                    <span>{d.name}</span>
+                    <Progress value={cap ? (use / cap) * 100 : 0} />
+                  </div>
+                );
+              })}
+          </div>
+        </Panel>
+        <Panel
+          title="Actividad reciente"
+          className="activity-panel"
+          action={
+            <Link className="text-button" to="/control">
+              Ver seguimiento <ChevronRight size={16} />
+            </Link>
+          }
+        >
+          <div className="activity-list">
+            {w.audit.slice(0, 4).map((a, i) => (
+              <div key={a.id}>
+                <span className={'list-icon color-' + i}>
+                  <Activity size={18} />
+                </span>
+                <div>
+                  <b>{a.action.replaceAll('_', ' ')}</b>
+                  <p>{a.detail}</p>
+                  <small>
+                    {new Date(a.created_at).toLocaleString('es-ES', {
+                      timeZone: 'Europe/Madrid',
+                      hour12: false,
+                    })}
+                  </small>
+                </div>
               </div>
             ))}
           </div>
         </Panel>
-        <Panel
-          title="En el horizonte"
-          eyebrow="PRÓXIMOS HITOS"
-          className="horizon"
-          action={<CalendarDays size={18} />}
-        >
-          <div className="milestone-list">
-            {upcoming.map((m) => (
-              <button key={m.id} onClick={() => open(projects.find((p) => p.id === m.project_id)!)}>
-                <div className={'date-box ' + (m.due_date < w.today ? 'late' : '')}>
-                  <strong>{m.due_date.slice(8)}</strong>
-                  <span>
-                    {new Date(m.due_date + 'T12:00:00').toLocaleDateString('es-ES', {
-                      month: 'short',
-                    })}
-                  </span>
-                </div>
-                <div>
-                  <b>{m.name}</b>
-                  <small>{m.project.split(' · ')[0]}</small>
-                  <span className="subtle">{date(m.due_date)}</span>
-                </div>
-              </button>
-            ))}
-            {upcoming.length === 0 && <Empty text="Todos los hitos están completados." />}
-          </div>
-          <Link className="panel-link" to="/hitos">
-            Ver todos los hitos <ChevronRight size={15} />
-          </Link>
-        </Panel>
-        <Panel
-          title="Proyectos en seguimiento"
-          className="project-panel"
-          action={
-            <Link className="text-button" to="/proyectos">
-              Ver proyectos <ChevronRight size={16} />
-            </Link>
-          }
-        >
-          <ProjectTable projects={projects.slice(0, 4)} open={open} />
-        </Panel>
-        <section className="insight">
-          <span className="insight-icon">
-            <TriangleAlert size={20} />
-          </span>
-          <div>
-            <h3>La capacidad también marca el ritmo.</h3>
-            <p>
-              {over
-                ? `${over} recurso con una carga superior a su capacidad semanal.`
-                : 'La carga actual se encuentra dentro de la capacidad disponible.'}{' '}
-              Revisa las asignaciones antes del próximo ciclo.
-            </p>
-          </div>
-          <Link to="/recursos" className="button secondary">
-            Revisar capacidad
-          </Link>
-          <CheckCheck className="insight-watermark" size={110} />
-        </section>
       </div>
     </>
   );

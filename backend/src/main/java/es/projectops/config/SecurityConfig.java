@@ -60,6 +60,8 @@ public class SecurityConfig {
             a ->
                 a.requestMatchers("/api/csrf", "/api/login", "/actuator/health")
                     .permitAll()
+                    .requestMatchers("/api/favorites/**")
+                    .authenticated()
                     .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/changes/*")
                     .hasAnyRole("ADMIN", "PMO")
                     .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/**")

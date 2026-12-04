@@ -52,6 +52,15 @@ public class WorkspaceController {
             "SELECT c.*,u.name author FROM change_requests c JOIN users u ON u.id=c.created_by ORDER BY id DESC"));
     data.put("audit", db.queryForList("SELECT * FROM audit_log ORDER BY id DESC LIMIT 200"));
     data.put("reports", db.queryForList("SELECT * FROM status_reports ORDER BY id DESC"));
+    data.put(
+        "governance",
+        db.queryForList(
+            "SELECT g.*,u.name owner FROM governance_entries g JOIN users u ON u.id=g.owner_id ORDER BY g.due_date,g.id DESC"));
+    data.put(
+        "favorites",
+        db.queryForList(
+            "SELECT project_id FROM favorites WHERE user_id=(SELECT id FROM users WHERE username=?)",
+            auth.getName()));
     data.put("today", java.time.LocalDate.now(java.time.ZoneId.of("Europe/Madrid")));
     return data;
   }

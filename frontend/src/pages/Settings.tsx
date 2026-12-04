@@ -8,10 +8,14 @@ export function Settings({
   w,
   theme,
   toggleTheme,
+  preference,
+  setPreference,
 }: {
   w: Workspace;
   theme: string;
   toggleTheme: () => void;
+  preference: import('../hooks/useTheme').ThemePreference;
+  setPreference: (p: import('../hooks/useTheme').ThemePreference) => void;
 }) {
   const [search, setSearch] = useState('');
   return (
@@ -22,6 +26,17 @@ export function Settings({
             <h3>Apariencia</h3>
             <p>Elige la presentación que mejor se adapte a tu entorno.</p>
           </div>
+          <select
+            aria-label="Preferencia de tema"
+            value={preference}
+            onChange={(e) =>
+              setPreference(e.target.value as import('../hooks/useTheme').ThemePreference)
+            }
+          >
+            <option value="light">Claro</option>
+            <option value="dark">Oscuro</option>
+            <option value="system">Sistema</option>
+          </select>
           <button className="button secondary" onClick={toggleTheme}>
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}Tema{' '}
             {theme === 'dark' ? 'claro' : 'oscuro'}

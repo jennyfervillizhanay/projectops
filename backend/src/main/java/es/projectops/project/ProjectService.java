@@ -29,7 +29,9 @@ public class ProjectService {
       @NotNull LocalDate endDate,
       @NotNull @DecimalMin("0") BigDecimal budget,
       @NotNull @DecimalMin("0") BigDecimal spent,
-      int version) {}
+      int version,
+      @Size(max = 100) String program,
+      @Size(max = 200) String strategicGoal) {}
 
   public void access(long id) {
     var auth = SecurityContextHolder.getContext().getAuthentication();
@@ -150,6 +152,11 @@ public class ProjectService {
         id,
         p.budget,
         p.spent);
+    db.update(
+        "UPDATE projects SET program=COALESCE(?,program),strategic_goal=COALESCE(?,strategic_goal) WHERE id=?",
+        p.program,
+        p.strategicGoal,
+        id);
     audit("GUARDADO", "PROYECTO", id, p.name + " · " + p.status);
     return id;
   }

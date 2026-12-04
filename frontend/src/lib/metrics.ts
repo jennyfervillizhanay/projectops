@@ -28,6 +28,13 @@ export const initials = (s: string) =>
     .slice(0, 2)
     .join('');
 export const labels: Record<string, string> = {
+  EN_EJECUCION: 'En ejecución',
+  EN_REVISION: 'En revisión',
+  BLOQUEADO: 'Bloqueado',
+  COMPLETADO: 'Completado',
+  ABIERTO: 'Abierto',
+  RESUELTO: 'Resuelto',
+  CANCELADO: 'Cancelado',
   PLANIFICADO: 'Planificado',
   EN_CURSO: 'En curso',
   EN_RIESGO: 'En riesgo',

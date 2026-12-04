@@ -2,7 +2,7 @@
 
 # ProjectOps
 
-**Project & Portfolio Management · Una perspectiva compartida para la PMO.**
+**Gestión de proyectos y portafolios para la PMO IT.**
 
 ProjectOps centraliza la planificación, coordinación y seguimiento de proyectos tecnológicos. Conecta el estado del portafolio con sus actividades, responsables, capacidad, compromisos y presupuesto, evitando que cada decisión dependa de una hoja de cálculo diferente.
 
@@ -12,7 +12,14 @@ La aplicación está en español de España, con importes en euros y fechas en `
 
 ## Funcionalidades
 
-- Nueve módulos con rutas independientes: vista general, portafolio, proyectos, planificación, recursos, hitos y entregables, presupuesto, informes y configuración.
+- Navegación jerárquica contraíble: vista general, portafolio, proyectos, tareas, planificación, calendario, capacidad, hitos, presupuestos, cambios, seguimiento, decisiones, riesgos, comités, informes, favoritos y configuración.
+- Espacio independiente por proyecto, con doce pestañas y panel de consulta rápida.
+- Portafolio en tarjetas, tabla, Kanban y cronograma; ordenación por prioridad, nombre o fecha y agrupación por departamento o programa.
+- Objetivo estratégico y programa editables; salud calculada separadamente del estado registrado.
+- Kanban de cinco estados con arrastre persistente, edición lateral y transiciones validadas por el servidor.
+- Calendario diario, semanal, mensual y de agenda con actividades, hitos, comités y revisiones persistidos; todos los eventos son de día completo.
+- Registro de decisiones, riesgos, bloqueos y comités, con contexto, alternativas, impacto, responsable, fecha y resolución.
+- Búsqueda global y paleta Cmd/Ctrl + K; favoritos personales guardados en PostgreSQL.
 - Creación y edición de proyectos, fases del ciclo de vida, asignación de responsable y cierre validado.
 - EDT de dos niveles, actividades con esfuerzo y avance, Gantt con desplazamiento de barras y escala ajustable.
 - Dependencias fin a inicio, detección de ciclos y validación de fechas en el servidor.
@@ -21,7 +28,7 @@ La aplicación está en español de España, con importes en euros y fechas en `
 - Capacidad semanal, asignaciones por periodo, mapa de carga y detección de sobreasignaciones con excepción explícita auditada.
 - Hitos con estado, fecha y filtro de vencimiento; alertas de compromisos pendientes.
 - Presupuesto aprobado, gasto ejecutado, saldo y desviación; comparación de presupuesto actual con la línea base.
-- Solicitudes de cambio con aprobación o rechazo por PMO o administración.
+- Solicitudes de cambio con impactos en alcance, plazo y presupuesto, responsable y resolución por PMO o administración.
 - Informes de estado persistentes, exportaciones CSV e historial de modificaciones.
 - Filtros de portafolio por responsable, departamento, proyecto, prioridad, estado, periodo y texto. Búsqueda en el directorio y filtros propios de hitos.
 - Sesiones, cuatro roles y permisos reales en el backend. Temas claro y oscuro, diseño adaptable y navegación por teclado.
@@ -31,7 +38,7 @@ La aplicación está en español de España, con importes en euros y fechas en `
 | Capa | Tecnología |
 | --- | --- |
 | Interfaz | React 19, TypeScript estricto, Vite 7, React Router |
-| Visualización | Recharts, Lucide, Inter alojada localmente, logotipo SVG original |
+| Visualización | Recharts, Lucide, Geist alojada localmente, símbolo SVG de cuatro piezas y variantes corporativas |
 | API y seguridad | Java 21, Spring Boot 3.5.16, Spring Security, Bean Validation |
 | Persistencia | PostgreSQL 17, Spring JDBC, Flyway |
 | Ejecución | Docker Compose, Nginx sin privilegios |
@@ -97,13 +104,15 @@ npx playwright install chromium
 cd ..
 python3 scripts/local.py test-java
 python3 scripts/local.py test-e2e
+python3 scripts/local.py test-visual
+python3 scripts/local.py test-access
 ```
 
-Los scripts de pruebas crean bases PostgreSQL de nombre único, independientes del portafolio de demostración, y las eliminan al finalizar. La suite Java incluye ocho pruebas de reglas y dieciséis pruebas de integración/API: permisos, sesión real con BCrypt, CSRF, ciclos, capacidad, límites temporales, líneas base, avance ponderado y creación/cierre de un proyecto.
+Los scripts de pruebas crean bases PostgreSQL de nombre único, independientes del portafolio de demostración, y las eliminan al finalizar. La suite Java incluye ocho pruebas de reglas y veintidós pruebas de integración/API: permisos, sesión real con BCrypt, CSRF, ciclos, capacidad, límites temporales, líneas base, avance ponderado y creación/cierre de un proyecto.
 
 Tres pruebas unitarias adicionales verifican las fórmulas del frontend, periodos disjuntos y conservación de líneas base.
 
-Playwright prueba la navegación de los nueve módulos, filtros, tema, exportación, acceso de consulta, persistencia del proyecto tras recargar, arrastre y persistencia de fechas en el Gantt, ciclo desde creación hasta cierre y diseño móvil. Sus capturas corresponden a la aplicación real con datos sintéticos. Los informes de errores y trazas están excluidos de Git.
+Los seis recorridos funcionales de Playwright verifican navegación, filtros, tema, exportación, acceso de consulta, persistencia, arrastre de Gantt y Kanban, favoritos, paleta de comandos, decisiones y ciclo desde creación hasta cierre. La suite visual recorre las dieciocho rutas a 1920, 1440, 1280, 768 y 390 píxeles, en ambos temas (diez escenarios y 180 comprobaciones de pantalla). Sus capturas corresponden a la aplicación real con datos sintéticos. La comprobación `test-access` verifica además el restablecimiento local real con una contraseña temporal, conservando el rol de consulta. Los informes de errores y trazas están excluidos de Git.
 
 Para trabajar sin Docker en el backend se necesita Maven 3.9 y Java 21. Define `DATABASE_URL`, `DATABASE_PASSWORD` y `DEMO_PASSWORD`; para integración, `TEST_DATABASE_URL` debe apuntar a una base temporal independiente.
 
@@ -134,6 +143,7 @@ El backend es un monolito modular organizado por proyectos, planificación y rec
 - [Arquitectura, modelo de datos y decisiones](docs/arquitectura.md)
 - [Fórmulas de indicadores](docs/indicadores.md)
 - [Seguridad, variables y operación](docs/seguridad.md)
+- [Identidad y sistema de diseño](docs/diseno.md)
 
 ## Planificación y capacidad
 
@@ -141,12 +151,24 @@ El backend es un monolito modular organizado por proyectos, planificación y rec
 
 ![Mapa de capacidad](docs/recursos.png)
 
-![Tema oscuro](docs/tema-oscuro.png)
+![Vista general oscura](docs/vista-general-oscuro.png)
+
+![Portafolio](docs/portafolio.png)
+
+![Kanban de tareas](docs/kanban.png)
+
+![Calendario](docs/calendario.png)
+
+![Espacio individual de proyecto](docs/proyecto.png)
+
+![Gobernanza](docs/gobernanza.png)
+
+![Acceso](docs/acceso.png)
 
 ## Integraciones y límites
 
-La aplicación usa su API propia, PostgreSQL y exportación CSV. No conecta con Jira, correo, calendarios externos ni proveedores de identidad. Las solicitudes de cambio registran la decisión; el jefe de proyecto aplica después la modificación con las validaciones habituales.
+La aplicación usa su API propia, PostgreSQL y exportación CSV. Los comités y revisiones son registros internos; el calendario no envía invitaciones ni se sincroniza con servicios externos. No conecta con Jira, correo, calendarios externos ni proveedores de identidad. Las solicitudes de cambio registran la decisión; el jefe de proyecto aplica después la modificación con las validaciones habituales.
 
 El Gantt admite desplazamiento de fechas y edición, con dependencias fin a inicio. No incorpora ruta crítica, retardos, calendarios laborales, replanificación automática ni EDT de profundidad arbitraria. El seguimiento presupuestario registra importes del proyecto; no es un sistema contable de facturas ni calcula valor ganado. El cumplimiento de plazos es una fotografía del estado actual; no registra fechas reales de aceptación para reconstruir puntualidad histórica.
 
-El directorio muestra usuarios y roles; no implementa altas, recuperación de contraseñas ni cambio de rol desde la interfaz. Es una instalación de una organización, con lectura compartida del portafolio y carga inicial de demostración. Antes de producción deben resolverse aprovisionamiento de usuarios, HTTPS, copias de seguridad verificadas, observabilidad y privilegios mínimos de base de datos. No se incluye una licencia sin decisión del titular.
+El directorio muestra usuarios y roles; no implementa altas, recuperación por correo ni cambio de rol desde la interfaz. El restablecimiento local se realiza con `python3 scripts/local.py reset-password`: solicita la nueva contraseña sin mostrarla, almacena su hash BCrypt y reinicia la API para invalidar sesiones. No sustituye una política de aprovisionamiento empresarial. Es una instalación de una organización, con lectura compartida del portafolio y carga inicial de demostración. Antes de producción deben resolverse aprovisionamiento de usuarios, HTTPS, copias de seguridad verificadas, observabilidad y privilegios mínimos de base de datos. No se incluye una licencia sin decisión del titular.

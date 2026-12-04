@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { labels } from '../lib/metrics';
 import type { FormKind, Project, Task, Workspace } from '../lib/types';
+import { DateField } from './DateField';
 import { Modal } from './ui';
 export type { FormKind } from '../lib/types';
 export function Editor({
@@ -49,7 +50,11 @@ export function Editor({
   ) => (
     <label>
       {label}
-      <input name={name} type={type} defaultValue={value} required {...extra} />
+      {type === 'date' ? (
+        <DateField name={name} label={label} defaultValue={String(value)} required />
+      ) : (
+        <input name={name} type={type} defaultValue={value} required {...extra} />
+      )}
     </label>
   );
   const select = (
@@ -94,6 +99,16 @@ export function Editor({
           Descripción
           <textarea name="description" defaultValue={project?.description || ''} maxLength={5000} />
         </label>
+        {field('Programa', 'program', 'text', project?.program || 'Modernización tecnológica', {
+          maxLength: 100,
+        })}
+        {field(
+          'Alineación estratégica',
+          'strategicGoal',
+          'text',
+          project?.strategic_goal || 'Eficiencia operativa',
+          { maxLength: 200 },
+        )}
         {select('Departamento', 'departmentId', w.departments, project?.department_id || 1)}
         {select('Responsable', 'ownerId', people, project?.owner_id || w.me.id)}
         {select(
@@ -153,6 +168,12 @@ export function Editor({
         })}
         {field('Inicio', 'startDate', 'date', task?.start_date || p?.start_date)}
         {field('Fin', 'endDate', 'date', task?.end_date || p?.end_date)}
+        {select(
+          'Prioridad de la tarea',
+          'priority',
+          ['ALTA', 'MEDIA', 'BAJA'].map((id) => ({ id, name: labels[id] })),
+          task?.priority || 'MEDIA',
+        )}
         {field('Avance real (%)', 'progress', 'number', task?.progress || 0, { min: 0, max: 100 })}
       </>
     );
@@ -218,6 +239,13 @@ export function Editor({
         {kind === 'change' ? (
           <>
             {field('Título del cambio', 'title', 'text', '', { maxLength: 180 })}
+            {field('Impacto temporal (días)', 'timeImpact', 'number', 0, { step: 1 })}
+            {field('Impacto presupuestario (€)', 'budgetImpact', 'number', 0, { step: '0.01' })}
+            {select('Responsable del cambio', 'ownerId', people, p?.owner_id || w.me.id)}
+            <label className="full">
+              Impacto en alcance
+              <textarea name="scopeImpact" maxLength={4000} />
+            </label>
             <label className="full">
               Justificación
               <textarea name="reason" required maxLength={4000} />
@@ -255,6 +283,8 @@ export function Editor({
       'spent',
       'predecessorId',
       'successorId',
+      'timeImpact',
+      'budgetImpact',
     ])
       if (k in body) body[k] = Number(body[k]);
     if ('parentId' in body) body.parentId = body.parentId ? Number(body.parentId) : null;
@@ -288,7 +318,7 @@ export function Editor({
     }
   }
   return (
-    <Modal title={titles[kind]} onClose={onClose}>
+    <Modal title={titles[kind]} onClose={onClose} drawer={kind === 'task'} locked={busy}>
       <form onSubmit={submit}>
         <div className="form-grid" key={kind + String(projectId)}>
           {content}
@@ -299,7 +329,7 @@ export function Editor({
           </p>
         )}
         <div className="modal-footer">
-          <button type="button" className="button secondary" onClick={onClose}>
+          <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
             Cancelar
           </button>
           <button className="button primary" disabled={busy}>

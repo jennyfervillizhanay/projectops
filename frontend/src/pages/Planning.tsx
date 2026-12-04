@@ -11,7 +11,9 @@ export function Planning({
   depend,
   save,
   canWrite,
+  initialView = 'gantt',
 }: {
+  initialView?: string;
   w: Workspace;
   projects: Project[];
   edit: (t: Task) => void;
@@ -20,8 +22,10 @@ export function Planning({
   save: (path: string, method: string, body?: unknown) => Promise<void>;
   canWrite: boolean;
 }) {
-  const [view, setView] = useState('gantt'),
-    [zoom, setZoom] = useState(1);
+  const [view, setView] = useState(initialView),
+    [zoom, setZoom] = useState(1),
+    [scale, setScale] = useState('month');
+  const scrollRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ id: number; x: number } | null>(null);
   const ids = new Set(projects.map((p) => p.id)),
     tasks = w.tasks.filter((t) => ids.has(t.project_id));
@@ -38,7 +42,7 @@ export function Planning({
         .at(-1)!
     : w.today;
   const days = duration(start, end);
-  const px = 3.6 * zoom,
+  const px = (scale === 'day' ? 28 : scale === 'week' ? 10 : 3.6) * zoom,
     width = Math.max(700, days * px);
   const offset = (d: string) => (duration(start, d) - 1) * px;
   const months: { label: string; x: number }[] = [];
@@ -50,6 +54,18 @@ export function Planning({
       x: Math.max(0, offset(iter.toISOString().slice(0, 10))),
     });
     iter.setMonth(iter.getMonth() + 1);
+  }
+  if (scale !== 'month') {
+    months.length = 0;
+    const day = new Date(start + 'T12:00:00');
+    while (day.toISOString().slice(0, 10) <= end) {
+      const iso = day.toISOString().slice(0, 10);
+      months.push({
+        label: scale === 'day' ? iso.slice(8) : date(iso).slice(0, 5),
+        x: offset(iso),
+      });
+      day.setDate(day.getDate() + (scale === 'week' ? 7 : 1));
+    }
   }
   async function drop(t: Task, x: number) {
     const d = drag.current;
@@ -107,6 +123,40 @@ export function Planning({
       {view === 'gantt' ? (
         <>
           <div className="gantt-toolbar">
+            <div className="actions">
+              <select
+                aria-label="Escala temporal"
+                value={scale}
+                onChange={(e) => setScale(e.target.value)}
+              >
+                <option value="day">Días</option>
+                <option value="week">Semanas</option>
+                <option value="month">Meses</option>
+              </select>
+              <button
+                className="icon-button"
+                aria-label="Retroceder cronograma"
+                onClick={() => scrollRef.current?.scrollBy({ left: -400, behavior: 'smooth' })}
+              >
+                ‹
+              </button>
+              <button
+                className="button secondary"
+                onClick={() => {
+                  if (scrollRef.current)
+                    scrollRef.current.scrollLeft = Math.max(0, offset(w.today) - 180);
+                }}
+              >
+                Hoy
+              </button>
+              <button
+                className="icon-button"
+                aria-label="Avanzar cronograma"
+                onClick={() => scrollRef.current?.scrollBy({ left: 400, behavior: 'smooth' })}
+              >
+                ›
+              </button>
+            </div>
             <p>Arrastra una barra para desplazar sus fechas. Pulsa su nombre para editar.</p>
             <label>
               Escala{' '}
@@ -121,7 +171,7 @@ export function Planning({
               />
             </label>
           </div>
-          <div className="gantt-scroll">
+          <div className="gantt-scroll" ref={scrollRef}>
             <div className="gantt" style={{ width: width + 290 }}>
               <div className="gantt-head">
                 <div>ACTIVIDAD / RESPONSABLE</div>
@@ -146,63 +196,96 @@ export function Planning({
                     </div>
                     {tasks
                       .filter((t) => t.project_id === p.id)
-                      .map((t) => {
+                      .sort((a, b) => a.phase_id - b.phase_id || a.id - b.id)
+                      .map((t, index, list) => {
                         const base = w.baselines.find((b) => b.project_id === p.id),
                           bt = w.baselineTasks.find(
                             (b) => b.baseline_id === base?.id && b.task_id === t.id,
                           );
                         return (
-                          <div className="gantt-row" key={t.id}>
-                            <button className="gantt-label" onClick={() => edit(t)}>
-                              <span>
-                                {t.parent_id ? '↳ ' : ''}
-                                {t.name}
-                              </span>
-                              <small>
-                                <Avatar name={t.owner} small />
-                                {t.owner} · {t.progress} %
-                              </small>
-                            </button>
-                            <div
-                              className="gantt-track"
-                              style={{ width, backgroundSize: `${30 * px}px 100%` }}
-                            >
-                              {bt && (
-                                <div
-                                  className="baseline-bar"
-                                  title="Línea base"
-                                  style={{
-                                    left: offset(bt.start_date),
-                                    width: duration(bt.start_date, bt.end_date) * px,
-                                  }}
-                                />
-                              )}
-                              <button
-                                disabled={!canWrite}
-                                className={'gantt-bar tone-' + (p.id % 4)}
-                                style={{
-                                  left: offset(t.start_date),
-                                  width: Math.max(22, duration(t.start_date, t.end_date) * px),
-                                }}
-                                aria-label={'Mover ' + t.name}
-                                title={`${t.name}: ${date(t.start_date)} — ${date(t.end_date)}`}
-                                onPointerDown={(e) => {
-                                  drag.current = { id: t.id, x: e.clientX };
-                                  e.currentTarget.setPointerCapture(e.pointerId);
-                                }}
-                                onPointerUp={(e) => void drop(t, e.clientX)}
-                                onDoubleClick={() => edit(t)}
-                              >
-                                <i style={{ width: t.progress + '%' }} />
-                                <span>{t.progress} %</span>
+                          <div key={t.id}>
+                            {(index === 0 || list[index - 1].phase_id !== t.phase_id) && (
+                              <div className="gantt-phase">
+                                {w.phases.find((f) => f.id === t.phase_id)?.name}
+                              </div>
+                            )}
+                            <div className="gantt-row">
+                              <button className="gantt-label" onClick={() => edit(t)}>
+                                <span>
+                                  {t.parent_id ? '↳ ' : ''}
+                                  {t.name}
+                                </span>
+                                <small>
+                                  <Avatar name={t.owner} small />
+                                  {t.owner} · {t.progress} % ·{' '}
+                                  {w.phases.find((f) => f.id === t.phase_id)?.name}
+                                </small>
                               </button>
-                              {w.today >= start && w.today <= end && (
-                                <div className="today-line" style={{ left: offset(w.today) }} />
-                              )}
+                              <div
+                                className="gantt-track"
+                                style={{ width, backgroundSize: `${30 * px}px 100%` }}
+                              >
+                                {bt && (
+                                  <div
+                                    className="baseline-bar"
+                                    title="Línea base"
+                                    style={{
+                                      left: offset(bt.start_date),
+                                      width: duration(bt.start_date, bt.end_date) * px,
+                                    }}
+                                  />
+                                )}
+                                <button
+                                  disabled={!canWrite}
+                                  className={
+                                    'gantt-bar color-' +
+                                    ((p.id - 1) % 7) +
+                                    (t.end_date < w.today && t.progress < 100 ? ' late' : '')
+                                  }
+                                  style={{
+                                    left: offset(t.start_date),
+                                    width: Math.max(22, duration(t.start_date, t.end_date) * px),
+                                  }}
+                                  aria-label={'Mover ' + t.name}
+                                  title={`${t.name}: ${date(t.start_date)} — ${date(t.end_date)}${t.actual_start ? ' · Inicio real ' + date(t.actual_start) : ''}${t.actual_end ? ' · Fin real ' + date(t.actual_end) : ''}`}
+                                  onPointerDown={(e) => {
+                                    drag.current = { id: t.id, x: e.clientX };
+                                    e.currentTarget.setPointerCapture(e.pointerId);
+                                  }}
+                                  onPointerUp={(e) => void drop(t, e.clientX)}
+                                  onDoubleClick={() => edit(t)}
+                                >
+                                  <i style={{ width: t.progress + '%' }} />
+                                  <span>{t.progress} %</span>
+                                </button>
+                                {w.today >= start && w.today <= end && (
+                                  <div className="today-line" style={{ left: offset(w.today) }} />
+                                )}
+                              </div>
                             </div>
                           </div>
                         );
                       })}
+                    {w.milestones
+                      .filter((m) => m.project_id === p.id)
+                      .map((m) => (
+                        <div className="gantt-row" key={'milestone' + m.id}>
+                          <div className="gantt-label">
+                            <span>{m.name}</span>
+                            <small>
+                              {m.completed ? 'Hito completado' : 'Hito previsto'} ·{' '}
+                              {date(m.due_date)}
+                            </small>
+                          </div>
+                          <div className="gantt-track" style={{ width }}>
+                            <span
+                              className={'milestone-diamond ' + (m.completed ? 'done' : '')}
+                              style={{ left: offset(m.due_date) }}
+                              title={m.name}
+                            />
+                          </div>
+                        </div>
+                      ))}
                   </div>
                 ))}
               </div>

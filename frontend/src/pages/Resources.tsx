@@ -121,7 +121,7 @@ export function Resources({ w, projects, create, save, canWrite }: Props) {
               <thead>
                 <tr>
                   <th>Persona / Especialidad</th>
-                  <th>Capacidad</th>
+                  <th className="numeric">Capacidad</th>
                   {weeks.map((s) => (
                     <th key={s}>Semana {date(s).slice(0, 5)}</th>
                   ))}

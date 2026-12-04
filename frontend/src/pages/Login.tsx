@@ -1,12 +1,15 @@
-import { Eye, EyeOff, ShieldCheck } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { login } from '../lib/api';
+import { Modal } from '../components/ui';
 export function Login({ onLogin }: { onLogin: () => void }) {
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
-    [visible, setVisible] = useState(false);
+    [visible, setVisible] = useState(false),
+    [recovery, setRecovery] = useState(false);
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (busy) return;
     setError('');
     setBusy(true);
     const d = new FormData(e.currentTarget);
@@ -20,20 +23,14 @@ export function Login({ onLogin }: { onLogin: () => void }) {
     }
   }
   return (
-    <div className="login-page">
-      <div className="login-brand">
-        <img src="/symbol.svg" alt="" />
-        <span>
-          ProjectOps<small>Gestión de proyectos y portafolios</small>
-        </span>
-      </div>
-      <section className="login-card">
-        <div className="login-mark">
-          <img src="/symbol.svg" alt="Símbolo de cuatro piezas ProjectOps" />
+    <main className="login-page">
+      <section className="login-content" aria-labelledby="login-title">
+        <div className="login-identity">
+          <img src="/symbol.svg" alt="Isotipo ProjectOps" />
+          <span>ProjectOps</span>
         </div>
-        <h1>Accede a tu espacio</h1>
-        <p>Oficina de gestión de proyectos</p>
-        <form onSubmit={submit}>
+        <h1 id="login-title">Iniciar sesión en ProjectOps</h1>
+        <form onSubmit={submit} aria-busy={busy}>
           <label>
             Usuario
             <input
@@ -42,6 +39,7 @@ export function Login({ onLogin }: { onLogin: () => void }) {
               required
               placeholder="Tu usuario"
               autoFocus
+              disabled={busy}
             />
           </label>
           <label>
@@ -54,11 +52,13 @@ export function Login({ onLogin }: { onLogin: () => void }) {
                 name="password"
                 required
                 placeholder="Tu contraseña"
+                disabled={busy}
               />
               <button
                 type="button"
                 className="icon-button"
                 aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                aria-pressed={visible}
                 onClick={() => setVisible(!visible)}
               >
                 {visible ? <EyeOff size={18} /> : <Eye size={18} />}
@@ -71,19 +71,30 @@ export function Login({ onLogin }: { onLogin: () => void }) {
             </p>
           )}
           <button className="button primary" disabled={busy}>
-            {busy ? 'Accediendo…' : 'Entrar en ProjectOps'}
+            {busy ? 'Iniciando sesión…' : 'Iniciar sesión'}
           </button>
         </form>
-        <div className="login-note">
-          <ShieldCheck size={15} />
-          <span>
-            Demostración · Datos sintéticos
-            <br />
-            Credenciales de tu instalación local.
-          </span>
-        </div>
+        <button className="text-button recovery-link" onClick={() => setRecovery(true)}>
+          ¿Has olvidado la contraseña?
+        </button>
       </section>
       <footer>ProjectOps · Sesión protegida</footer>
-    </div>
+      {recovery && (
+        <Modal title="Recuperar acceso" onClose={() => setRecovery(false)}>
+          <div className="detail-content">
+            <p>
+              Contacta con la persona que administra esta instalación para restablecer tu
+              contraseña.
+            </p>
+            <p>Si administras el entorno local, ejecuta desde la carpeta del proyecto:</p>
+            <code>python3 scripts/local.py reset-password</code>
+            <p>
+              La herramienta solicita el usuario y la nueva contraseña de forma oculta. No hay un
+              servicio de recuperación por correo configurado.
+            </p>
+          </div>
+        </Modal>
+      )}
+    </main>
   );
 }

@@ -20,9 +20,14 @@ public class WorkspaceController {
     data.put(
         "me",
         db.queryForMap(
-            "SELECT id,username,name,role,department_id FROM users WHERE username=?",
+            "SELECT id,username,name,role,department_id,photo_version,photo IS NOT NULL has_photo FROM users WHERE username=?",
             auth.getName()));
     data.put("users", db.queryForList("SELECT id,name,role,department_id FROM users ORDER BY id"));
+    data.put(
+        "preferences",
+        db.queryForMap(
+            "SELECT COALESCE(p.theme,'system') theme,COALESCE(p.nav_collapsed,false) nav_collapsed,COALESCE(p.nav_groups,'[]') nav_groups,COALESCE(p.milestone_alerts,true) milestone_alerts,COALESCE(p.change_alerts,true) change_alerts FROM users u LEFT JOIN user_preferences p ON p.user_id=u.id WHERE u.username=?",
+            auth.getName()));
     data.put("departments", db.queryForList("SELECT * FROM departments ORDER BY id"));
     data.put(
         "projects",

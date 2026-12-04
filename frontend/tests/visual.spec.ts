@@ -17,6 +17,7 @@ const routes = [
   '/informes',
   '/favoritos',
   '/configuracion',
+  '/perfil',
   '/proyectos/1',
 ];
 for (const width of [1920, 1440, 1280, 768, 390])
@@ -30,16 +31,22 @@ for (const width of [1920, 1440, 1280, 768, 390])
       await page.goto('/');
       await page.evaluate((theme) => localStorage.setItem('projectops-theme', theme), theme);
       await page.reload();
-      if (width === 1440 && theme === 'light')
+      await expect(
+        page.getByRole('heading', { name: 'Iniciar sesión en ProjectOps', exact: true }),
+      ).toBeVisible();
+      if (width === 1440)
         await page.screenshot({
-          path: '../docs/acceso.png',
+          path: `../docs/acceso${theme === 'dark' ? '-oscuro' : ''}.png`,
           fullPage: true,
           animations: 'disabled',
         });
       await page.getByLabel('Usuario', { exact: true }).fill('admin');
       await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
-      await page.getByRole('button', { name: 'Entrar en ProjectOps' }).click();
+      await page.getByRole('button', { name: 'Iniciar sesión' }).click();
       await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible();
+      await page.goto('/configuracion');
+      await page.getByLabel('Preferencia de tema').selectOption(theme);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       const errors: string[] = [];
       page.on('pageerror', (e) => errors.push(e.message));
       for (const route of routes) {
@@ -51,6 +58,10 @@ for (const width of [1920, 1440, 1280, 768, 390])
           route,
         ).toBeLessThanOrEqual(width + 1);
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        if (route === '/perfil')
+          await expect(
+            page.getByRole('heading', { name: 'Datos personales', exact: true }),
+          ).toBeVisible();
         const slug = route === '/' ? 'vista-general' : route.replaceAll('/', '-').slice(1);
         await page.screenshot({
           path: info.outputPath(`${slug}.png`),
@@ -68,6 +79,7 @@ for (const width of [1920, 1440, 1280, 768, 390])
             '/control': 'gobernanza',
             '/proyectos/1': 'proyecto',
             '/configuracion': 'configuracion',
+            '/perfil': 'perfil',
           };
           if (names[route])
             await page.screenshot({

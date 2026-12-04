@@ -3,7 +3,7 @@ async function signIn(page: Page, username = 'admin') {
   await page.goto('/');
   await page.getByLabel('Usuario', { exact: true }).fill(username);
   await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
-  await page.getByRole('button', { name: 'Entrar en ProjectOps' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page.getByRole('heading', { name: 'Vista general' })).toBeVisible();
 }
 test('nueve módulos, filtros, temas y exportación', async ({ page }) => {
@@ -42,21 +42,24 @@ test('nueve módulos, filtros, temas y exportación', async ({ page }) => {
   await page.goto('/proyectos');
   await page.getByLabel('Buscar proyectos').fill('Atlas');
   await expect(page.locator('tbody tr')).toHaveCount(1);
-  await page.getByRole('button', { name: 'Filtros', exact: true }).click();
+  await page.getByRole('button', { name: /^Filtros/ }).click();
   await page.getByRole('combobox', { name: 'Departamento', exact: true }).selectOption('2');
   await expect(page.locator('tbody tr')).toHaveCount(0);
   await page.getByRole('button', { name: 'Limpiar', exact: true }).click();
   await expect(page.locator('tbody tr')).toHaveCount(6);
-  await page.getByRole('button', { name: 'Cambiar tema' }).click();
+  await page.goto('/configuracion');
+  await page.getByLabel('Preferencia de tema').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.screenshot({
     path: '../docs/tema-oscuro.png',
     fullPage: true,
     animations: 'disabled',
   });
+  await page.goto('/portafolio');
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Exportar', exact: true }).click();
-  expect((await download).suggestedFilename()).toBe('portafolio.csv');
+  await page.getByRole('button', { name: 'Descargar CSV', exact: true }).click();
+  expect((await download).suggestedFilename()).toBe('projectops-portafolio.csv');
 });
 test('proyecto completo desde creación hasta cierre y persistencia', async ({ page }) => {
   await signIn(page, 'pmo');
@@ -92,7 +95,7 @@ test('proyecto completo desde creación hasta cierre y persistencia', async ({ p
   await page.getByRole('button', { name: 'Cerrar', exact: true }).click();
   await page.goto('/planificacion');
   await page.getByLabel('Buscar proyectos').fill('Órbita');
-  const bar = page.getByRole('button', { name: 'Mover Entrega validada', exact: true });
+  const bar = page.getByRole('button', { name: /^Mover Entrega validada/ });
   const bounds = await bar.boundingBox();
   if (!bounds) throw new Error('No se encuentra la actividad en el Gantt');
   await page.mouse.move(bounds.x + 10, bounds.y + 10);

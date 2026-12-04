@@ -1,11 +1,19 @@
 import { Check, Flag, Plus } from 'lucide-react';
-import { useState } from 'react';
 import { Empty, Panel } from '../components/ui';
 import { date } from '../lib/metrics';
 import type { ModuleProps as Props } from '../lib/types';
 
-export function Milestones({ w, projects, save, create, canWrite }: Props) {
-  const [status, setStatus] = useState('all');
+export function Milestones({
+  w,
+  projects,
+  save,
+  create,
+  canWrite,
+  recordStatus,
+  setRecordStatus,
+}: Props) {
+  const status = recordStatus || 'all',
+    setStatus = (s: string) => setRecordStatus?.(s);
   const ids = new Set(projects.map((p) => p.id));
   const all = w.milestones.filter((m) => ids.has(m.project_id));
   const rows = all.filter(

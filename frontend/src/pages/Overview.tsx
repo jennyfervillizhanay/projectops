@@ -34,7 +34,7 @@ export function ProjectTable({
             <th>Estado</th>
             <th>Avance real</th>
             <th>Fecha de fin</th>
-            <th>Presupuesto</th>
+            <th className="numeric">Presupuesto</th>
             <th />
           </tr>
         </thead>

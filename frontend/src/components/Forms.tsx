@@ -19,6 +19,10 @@ export function Editor({
   onClose: () => void;
   onSave: (path: string, method: string, body: unknown) => Promise<void>;
 }) {
+  const [dirty, setDirty] = useState(false);
+  const close = () => {
+    if (!dirty || confirm('¿Descartar los cambios sin guardar?')) onClose();
+  };
   const [error, setError] = useState(''),
     [busy, setBusy] = useState(false),
     [projectId, setProjectId] = useState(
@@ -318,8 +322,8 @@ export function Editor({
     }
   }
   return (
-    <Modal title={titles[kind]} onClose={onClose} drawer={kind === 'task'} locked={busy}>
-      <form onSubmit={submit}>
+    <Modal title={titles[kind]} onClose={close} drawer={kind === 'task'} locked={busy}>
+      <form onSubmit={submit} onChange={() => setDirty(true)}>
         <div className="form-grid" key={kind + String(projectId)}>
           {content}
         </div>
@@ -329,7 +333,7 @@ export function Editor({
           </p>
         )}
         <div className="modal-footer">
-          <button type="button" className="button secondary" disabled={busy} onClick={onClose}>
+          <button type="button" className="button secondary" disabled={busy} onClick={close}>
             Cancelar
           </button>
           <button className="button primary" disabled={busy}>

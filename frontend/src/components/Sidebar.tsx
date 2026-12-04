@@ -1,5 +1,4 @@
-import { ChevronDown, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { Link, NavLink } from 'react-router-dom';
 import { labels } from '../lib/metrics';
 import { nav } from '../lib/navigation';
@@ -8,28 +7,25 @@ import { Avatar } from './ui';
 export function Sidebar({
   mobile,
   w,
-  onLogout,
   collapsed,
   toggleCollapsed,
+  closed,
+  setClosed,
 }: {
   mobile: boolean;
   w: Workspace;
-  onLogout: () => void;
   collapsed: boolean;
   toggleCollapsed: () => void;
+  closed: string[];
+  setClosed: (groups: string[]) => void;
 }) {
-  const [closed, setClosed] = useState<string[]>(() =>
-    JSON.parse(localStorage.getItem('projectops-nav-groups') || '[]'),
-  );
   const groups = [...new Set(nav.map((n) => n.group))];
   return (
     <aside className={'sidebar ' + (mobile ? 'mobile-open' : '') + (collapsed ? ' collapsed' : '')}>
       <div className="brand-row">
         <Link className="brand" to="/">
           <img src="/symbol.svg" alt="Isotipo ProjectOps" />
-          <span>
-            ProjectOps<small>Gestión de proyectos y portafolios</small>
-          </span>
+          <span>ProjectOps</span>
         </Link>
         <button
           className="icon-button collapse-button"
@@ -40,26 +36,16 @@ export function Sidebar({
           {collapsed ? <PanelLeftOpen size={17} /> : <PanelLeftClose size={17} />}
         </button>
       </div>
-      <div className="workspace-switch">
-        <span className="workspace-icon">PMO</span>
-        <span>
-          Oficina de proyectos<small>Demostración</small>
-        </span>
-      </div>
-      <nav>
+      <nav aria-label="Navegación principal">
         {groups.map((group) => (
           <section className="nav-group" key={group}>
             <button
               className="nav-caption"
               aria-expanded={!closed.includes(group)}
               onClick={() =>
-                setClosed((old) => {
-                  const next = old.includes(group)
-                    ? old.filter((g) => g !== group)
-                    : [...old, group];
-                  localStorage.setItem('projectops-nav-groups', JSON.stringify(next));
-                  return next;
-                })
+                setClosed(
+                  closed.includes(group) ? closed.filter((g) => g !== group) : [...closed, group],
+                )
               }
             >
               {group}
@@ -85,19 +71,14 @@ export function Sidebar({
       </nav>
       <div className="sidebar-bottom">
         <div className="user-profile">
-          <Avatar name={w.me.name} />
+          <Avatar
+            name={w.me.name}
+            photo={w.me.has_photo ? `/api/profile/photo?v=${w.me.photo_version}` : undefined}
+          />
           <span>
             {w.me.name}
             <small>{labels[w.me.role]}</small>
           </span>
-          <button
-            className="icon-button"
-            title="Cerrar sesión"
-            aria-label="Cerrar sesión"
-            onClick={onLogout}
-          >
-            <LogOut size={17} />
-          </button>
         </div>
       </div>
     </aside>

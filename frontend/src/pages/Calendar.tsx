@@ -1,11 +1,18 @@
 import { CalendarDays, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DateField } from '../components/DateField';
 import { Avatar, Badge, Empty, Modal, Panel } from '../components/ui';
 import { date } from '../lib/metrics';
 import { kindLabels, projectTone } from '../lib/product';
 import type { ModuleProps } from '../lib/types';
-export function Calendar({ w, projects, create, open, canWrite }: ModuleProps) {
+export function Calendar({
+  w,
+  projects,
+  create,
+  open,
+  canWrite,
+  onRangeChange,
+}: ModuleProps & { onRangeChange?: (range: { from: string; to: string }) => void }) {
   const [view, setView] = useState('month'),
     [cursor, setCursor] = useState(w.today),
     [selected, setSelected] = useState<string>();
@@ -73,6 +80,11 @@ export function Calendar({ w, projects, create, open, canWrite }: ModuleProps) {
     },
     (_, i) => add(first, i),
   );
+  const rangeFrom = view === 'agenda' ? monthStart.toISOString().slice(0, 10) : first;
+  const rangeTo = view === 'agenda' ? monthEnd.toISOString().slice(0, 10) : cells[cells.length - 1];
+  useEffect(() => {
+    onRangeChange?.({ from: rangeFrom, to: rangeTo });
+  }, [rangeFrom, rangeTo, onRangeChange]);
   const active = events.find((e) => e.id === selected);
   const shift = (dir: number) => {
     if (view === 'month') {

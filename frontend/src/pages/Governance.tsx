@@ -13,11 +13,14 @@ export function Governance({
   create,
   canWrite,
   kind,
+  recordStatus,
+  setRecordStatus,
 }: { kind: 'changes' | 'decisions' | 'risks' | 'committees' | 'control' } & ModuleProps) {
   const [form, setForm] = useState(false),
     [error, setError] = useState(''),
-    [status, setStatus] = useState('ABIERTO'),
     [busy, setBusy] = useState(false);
+  const status = recordStatus ?? 'ABIERTO',
+    setStatus = (s: string) => setRecordStatus?.(s);
   const kinds: Record<string, string[]> = {
     decisions: ['DECISION'],
     risks: ['RIESGO', 'BLOQUEO'],

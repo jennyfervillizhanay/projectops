@@ -51,6 +51,16 @@ public class SecurityConfig {
   }
 
   @Bean
+  org.springframework.security.core.session.SessionRegistry sessionRegistry() {
+    return new org.springframework.security.core.session.SessionRegistryImpl();
+  }
+
+  @Bean
+  org.springframework.security.web.session.HttpSessionEventPublisher sessionEvents() {
+    return new org.springframework.security.web.session.HttpSessionEventPublisher();
+  }
+
+  @Bean
   SecurityFilterChain filterChain(HttpSecurity http, LoginRateLimit rateLimit) throws Exception {
     return http.addFilterBefore(
             rateLimit,
@@ -62,6 +72,10 @@ public class SecurityConfig {
                     .permitAll()
                     .requestMatchers("/api/favorites/**")
                     .authenticated()
+                    .requestMatchers("/api/profile", "/api/profile/**")
+                    .authenticated()
+                    .requestMatchers("/api/admin/**")
+                    .hasAnyRole("ADMIN", "PMO")
                     .requestMatchers(org.springframework.http.HttpMethod.PUT, "/api/changes/*")
                     .hasAnyRole("ADMIN", "PMO")
                     .requestMatchers(org.springframework.http.HttpMethod.POST, "/api/**")
@@ -72,6 +86,11 @@ public class SecurityConfig {
                     .hasAnyRole("ADMIN", "PMO", "MANAGER")
                     .anyRequest()
                     .authenticated())
+        .sessionManagement(
+            s ->
+                s.maximumSessions(-1)
+                    .sessionRegistry(sessionRegistry())
+                    .expiredSessionStrategy(e -> e.getResponse().sendError(401)))
         .formLogin(
             f ->
                 f.loginProcessingUrl("/api/login")

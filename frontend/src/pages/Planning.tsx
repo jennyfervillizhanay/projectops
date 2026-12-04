@@ -246,7 +246,7 @@ export function Planning({
                                     left: offset(t.start_date),
                                     width: Math.max(22, duration(t.start_date, t.end_date) * px),
                                   }}
-                                  aria-label={'Mover ' + t.name}
+                                  aria-label={'Mover ' + t.name + ' · ' + t.progress + ' %'}
                                   title={`${t.name}: ${date(t.start_date)} — ${date(t.end_date)}${t.actual_start ? ' · Inicio real ' + date(t.actual_start) : ''}${t.actual_end ? ' · Fin real ' + date(t.actual_end) : ''}`}
                                   onPointerDown={(e) => {
                                     drag.current = { id: t.id, x: e.clientX };
@@ -315,8 +315,8 @@ export function Planning({
                 <th>Fase</th>
                 <th>Responsable</th>
                 <th>Periodo</th>
-                <th>Esfuerzo</th>
-                <th>Avance</th>
+                <th className="numeric">Esfuerzo</th>
+                <th className="numeric">Avance</th>
               </tr>
             </thead>
             <tbody>

@@ -1,10 +1,18 @@
 import { Inbox, X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { initials, labels } from '../lib/metrics';
-export function Avatar({ name, small = false }: { name: string; small?: boolean }) {
+export function Avatar({
+  name,
+  small = false,
+  photo,
+}: {
+  name: string;
+  small?: boolean;
+  photo?: string;
+}) {
   return (
     <span className={'avatar ' + (small ? 'small' : '')} aria-label={name}>
-      {initials(name)}
+      {photo ? <img src={photo} alt="" /> : initials(name)}
     </span>
   );
 }
@@ -77,8 +85,12 @@ export function Modal({
   const titleId = useId();
   useEffect(() => {
     const el = ref.current!;
+    const previous = document.activeElement as HTMLElement | null;
     el.showModal();
-    return () => el.close();
+    return () => {
+      el.close();
+      if (previous?.isConnected) previous.focus();
+    };
   }, []);
   return (
     <dialog

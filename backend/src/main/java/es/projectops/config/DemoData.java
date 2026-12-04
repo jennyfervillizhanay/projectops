@@ -46,6 +46,8 @@ public class DemoData implements CommandLineRunner {
           hash,
           u[2],
           Long.valueOf(u[3]));
+    db.update(
+        "UPDATE users SET first_name=split_part(name,' ',1),last_name=substring(name from position(' ' in name)+1)");
     String[][] names = {
       {
         "Atlas · Migración cloud",

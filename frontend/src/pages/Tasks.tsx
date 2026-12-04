@@ -1,8 +1,10 @@
-import { CalendarDays, Link2, MoreHorizontal, Plus, Search } from 'lucide-react';
+import { CalendarDays, Link2, MoreHorizontal, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { ActionMenu } from '../components/ActionMenu';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { Avatar, Empty, Progress } from '../components/ui';
 import { date, labels } from '../lib/metrics';
+import { selectTasks } from '../lib/reportData';
 import { projectTone, taskStates } from '../lib/product';
 import type { ModuleProps, Task, TaskStatus } from '../lib/types';
 export function Tasks({
@@ -12,35 +14,28 @@ export function Tasks({
   create,
   canWrite,
   edit,
-}: { edit: (t: Task) => void } & ModuleProps) {
-  const [search, setSearch] = useState(''),
-    [mine, setMine] = useState(false),
-    [selected, setSelected] = useState<number>();
-  const ids = new Set(projects.map((p) => p.id));
-  const tasks = w.tasks.filter(
-    (t) =>
-      ids.has(t.project_id) &&
-      (!mine || t.owner_id === w.me.id) &&
-      (t.name + ' ' + t.owner).toLowerCase().includes(search.toLowerCase()),
-  );
+  filters,
+  setFilters,
+}: {
+  edit: (t: Task) => void;
+  filters: import('../lib/types').Filters;
+  setFilters: (f: import('../lib/types').Filters) => void;
+} & ModuleProps) {
+  const [selected, setSelected] = useState<number>();
+  const tasks = selectTasks(w, projects, filters);
   const task = w.tasks.find((t) => t.id === selected);
   const move = (t: Task, status: TaskStatus) =>
     save('/tasks/' + t.id + '/status', 'PUT', { status });
   return (
     <>
       <div className="view-toolbar">
-        <div className="search-field">
-          <Search size={16} />
-          <input
-            aria-label="Buscar tareas"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Buscar tareas o responsables…"
-          />
-        </div>
         <div className="actions">
           <label className="checkbox">
-            <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} />
+            <input
+              type="checkbox"
+              checked={!!filters.mine}
+              onChange={(e) => setFilters({ ...filters, mine: e.target.checked })}
+            />
             Solo mis tareas
           </label>
           {canWrite && (
@@ -83,15 +78,14 @@ export function Tasks({
                       T-{t.id} · {labels[t.priority]}
                     </span>
                     <Avatar name={t.owner} small />
-                    <details className="context-menu">
-                      <summary aria-label={'Acciones T-' + t.id}>
-                        <MoreHorizontal size={17} />
-                      </summary>
-                      <div>
-                        <button onClick={() => setSelected(t.id)}>Ver detalle</button>
-                        {canWrite && <button onClick={() => edit(t)}>Editar actividad</button>}
-                      </div>
-                    </details>
+                    <ActionMenu
+                      label={'Acciones T-' + t.id}
+                      trigger={<MoreHorizontal size={17} />}
+                      className="icon-button"
+                    >
+                      <button onClick={() => setSelected(t.id)}>Ver detalle</button>
+                      {canWrite && <button onClick={() => edit(t)}>Editar actividad</button>}
+                    </ActionMenu>
                   </div>
                   <button className="card-title-button" onClick={() => setSelected(t.id)}>
                     <h3>{t.name}</h3>

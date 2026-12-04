@@ -20,6 +20,7 @@ export async function api<T = void>(path: string, method = 'GET', body?: unknown
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
+    if (response.status === 401) window.dispatchEvent(new Event('projectops-session-expired'));
     let message = 'No se ha podido completar la operación.';
     try {
       message = (await response.json()).message || message;
@@ -34,6 +35,21 @@ export async function api<T = void>(path: string, method = 'GET', body?: unknown
   return response.status === 204 || response.headers.get('content-length') === '0'
     ? (undefined as T)
     : await response.text().then((text) => (text ? JSON.parse(text) : undefined));
+}
+export async function uploadPhoto(file: File) {
+  const token = await fetch('/api/csrf').then((r) => r.json());
+  const body = new FormData();
+  body.append('file', file);
+  const r = await fetch('/api/profile/photo', {
+    method: 'POST',
+    headers: { [token.header]: token.token },
+    body,
+  });
+  if (!r.ok) {
+    if (r.status === 401) window.dispatchEvent(new Event('projectops-session-expired'));
+    const data = await r.json().catch(() => ({}));
+    throw new Error(data.message || 'No se ha podido guardar la fotografía.');
+  }
 }
 export async function login(username: string, password: string) {
   const token = await fetch('/api/csrf').then((r) => r.json());

@@ -3,7 +3,7 @@ async function signIn(page: Page, user = 'admin') {
   await page.goto('/');
   await page.getByLabel('Usuario', { exact: true }).fill(user);
   await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
-  await page.getByRole('button', { name: 'Entrar en ProjectOps' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible();
 }
 test('búsqueda, favoritos persistidos y espacio de proyecto', async ({ page }) => {

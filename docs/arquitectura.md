@@ -1,6 +1,6 @@
 # Arquitectura y modelo de datos
 
-ProjectOps es un monolito modular con una SPA independiente. React organiza la navegación, formularios, visualización y estado de la sesión. Spring Boot concentra las reglas de negocio y autorización. PostgreSQL es la única fuente de datos empresariales. El navegador solo guarda la preferencia del tema.
+ProjectOps es un monolito modular con una SPA independiente. React organiza la navegación, formularios, visualización y estado de la sesión. Spring Boot concentra las reglas de negocio y autorización. PostgreSQL es la única fuente de datos empresariales. Las preferencias personales se guardan en PostgreSQL; el navegador conserva un respaldo del tema para el acceso sin sesión. Los datos de perfil privados se consultan mediante endpoints propios.
 
 ```mermaid
 flowchart LR
@@ -87,3 +87,9 @@ La migración V5 incorpora estados y prioridad de tareas, fechas reales, program
 El Kanban valida las transiciones en `TaskWorkflowService`. Pendiente puede pasar a ejecución o bloqueo; ejecución admite revisión, bloqueo, retorno a pendiente y finalización; revisión admite ejecución, bloqueo o finalización; bloqueo debe volver a pendiente o ejecución; una tarea completada puede reabrirse en ejecución si el proyecto sigue abierto. La finalización por el tablero exige que todas las predecesoras estén completas. Los cambios de estado registran fechas reales de inicio/finalización, avance y auditoría en una transacción. La edición manual del porcentaje mantiene sincronizado el estado; no inventa fechas reales históricas.
 
 La ficha del proyecto tiene una URL `/proyectos/:id`. El drawer permite consultas rápidas. Planificación, EDT, actividades, equipo, RACI, presupuesto, hitos, dependencias, cambios, decisiones y actividad se muestran en pestañas separadas. La planificación conserva controles del servidor para fechas, dependencias, líneas base y cierre.
+
+## Cuenta y exportaciones
+
+El módulo `account` concentra el perfil, las preferencias, la fotografía y el cambio de contraseña. El acceso se resuelve desde Authentication, la edición es transaccional y la auditoría omite información de contacto y secretos. Spring Security mantiene un registro de sesiones para invalidarlas al cambiar la contraseña.
+
+`ActionMenu` reutiliza Popover API para situar las acciones en la capa superior, fuera del overflow de tarjetas y tablas; mantiene superficies neutras y navegación por teclado. `reportData.ts` selecciona y tipa los datos de exportación. `exportReport.ts` crea PDF mediante jsPDF/AutoTable y XLSX mediante ExcelJS, con importaciones dinámicas. `ExportMenu` centraliza formatos, estado de generación y errores. Los controles CSV duplicados de informes y presupuestos se han retirado.

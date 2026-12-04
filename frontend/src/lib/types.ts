@@ -25,6 +25,15 @@ export interface User {
   role: string;
   department_id: number;
   username?: string;
+  photo_version?: number;
+  has_photo?: boolean;
+}
+export interface Preferences {
+  theme: 'light' | 'dark' | 'system';
+  nav_collapsed: boolean;
+  nav_groups: string;
+  milestone_alerts: boolean;
+  change_alerts: boolean;
 }
 export interface Task {
   id: number;
@@ -79,6 +88,7 @@ export interface Baseline {
   progress: number;
 }
 export interface Workspace {
+  preferences: Preferences;
   me: User;
   governance: GovernanceEntry[];
   favorites: { project_id: number }[];
@@ -127,6 +137,8 @@ export interface Workspace {
   today: string;
 }
 export interface Filters {
+  mine?: boolean;
+  recordStatus?: string;
   search: string;
   owner: string;
   department: string;
@@ -138,6 +150,8 @@ export interface Filters {
 }
 
 export interface ModuleProps {
+  recordStatus?: string;
+  setRecordStatus?: (status: string) => void;
   persist?: (path: string, method: string, body?: unknown) => Promise<void>;
   w: Workspace;
   projects: Project[];

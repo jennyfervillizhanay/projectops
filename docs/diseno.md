@@ -27,3 +27,9 @@ Geist es la familia principal, con Inter y fuentes del sistema como alternativas
 Los degradados se limitan a tarjetas, progresos, eventos, identidad y estados seleccionados. Las ventanas flotantes usan transparencias de alta opacidad y desenfoque para mantener el texto legible. Se respetan las preferencias de movimiento reducido. Los diálogos nativos controlan el foco y Escape; las opciones de los desplegables y los botones son navegables por teclado. El tablero dispone de selector de estado como alternativa accesible al arrastre.
 
 La preferencia claro, oscuro o sistema se conserva localmente. La navegación contraída y los grupos cerrados se mantienen al cambiar de módulo. Cmd/Ctrl + K abre la búsqueda global de módulos, proyectos, tareas, hitos y recursos.
+
+## Refinamiento de acceso y controles
+
+Se conserva la identidad aprobada. El acceso utiliza un formulario sin contenedor exterior, isotipo y nombre centrados y un degradado ambiental superior que se desvanece hacia blanco o carbón. La cabecera lateral contiene marca y control de contracción; se retiran el descriptor y el bloque de oficina. Apariencia se centraliza en Configuración. El indicador de demostración se sitúa en Información del sistema.
+
+Las superficies de los menús son neutras en ambos temas. Se ajustan los textos secundarios de tarjetas y el contraste localizado en Gantt, días del calendario y sobreasignaciones, sin cambiar la paleta corporativa. Las columnas numéricas se alinean a la derecha y las tablas mantienen desplazamiento horizontal cuando es necesario. Las pruebas axe-core complementan la revisión visual; no equivalen a una certificación WCAG completa.

@@ -8,6 +8,18 @@ import org.springframework.web.bind.annotation.*;
 
 @RestControllerAdvice
 public class ApiErrors {
+  @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+  ResponseEntity<?> uploadSize() {
+    return ResponseEntity.status(413)
+        .body(Map.of("message", "La fotografía supera el límite de 2 MB."));
+  }
+
+  @ExceptionHandler(com.fasterxml.jackson.core.JsonProcessingException.class)
+  ResponseEntity<?> invalidJson() {
+    return ResponseEntity.badRequest()
+        .body(Map.of("message", "Formato de preferencias no válido."));
+  }
+
   @ExceptionHandler(IllegalArgumentException.class)
   ResponseEntity<?> invalid(IllegalArgumentException e) {
     return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));

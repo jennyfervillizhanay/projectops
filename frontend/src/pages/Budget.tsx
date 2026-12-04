@@ -1,4 +1,3 @@
-import { Download } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -10,7 +9,7 @@ import {
   YAxis,
 } from 'recharts';
 import { Panel } from '../components/ui';
-import { csv, money, number } from '../lib/metrics';
+import { money, number } from '../lib/metrics';
 import type { ModuleProps as Props } from '../lib/types';
 
 export function Budget({ w, projects, open }: Props) {
@@ -41,28 +40,7 @@ export function Budget({ w, projects, open }: Props) {
           <strong>{number(total ? ((spent - total) / total) * 100 : 0, 1)} %</strong>
         </div>
       </div>
-      <Panel
-        title="Inversión por iniciativa"
-        action={
-          <button
-            className="button secondary"
-            onClick={() =>
-              csv('presupuestos', [
-                ['Proyecto', 'Aprobado EUR', 'Ejecutado EUR', 'Saldo EUR'],
-                ...projects.map((p) => [
-                  p.name,
-                  p.budget,
-                  p.spent,
-                  Number(p.budget) - Number(p.spent),
-                ]),
-              ])
-            }
-          >
-            <Download size={16} />
-            Exportar CSV
-          </button>
-        }
-      >
+      <Panel title="Inversión por iniciativa" action={null}>
         <div className="budget-chart">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} margin={{ top: 15, left: 20, right: 25 }}>
@@ -96,11 +74,11 @@ export function Budget({ w, projects, open }: Props) {
             <thead>
               <tr>
                 <th>Proyecto</th>
-                <th>Línea base</th>
-                <th>Aprobado actual</th>
-                <th>Ejecutado</th>
-                <th>Saldo</th>
-                <th>Desviación</th>
+                <th className="numeric">Línea base</th>
+                <th className="numeric">Aprobado actual</th>
+                <th className="numeric">Ejecutado</th>
+                <th className="numeric">Saldo</th>
+                <th className="numeric">Desviación</th>
               </tr>
             </thead>
             <tbody>

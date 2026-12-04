@@ -1,6 +1,6 @@
-import { Download, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { Badge, Empty, Panel } from '../components/ui';
-import { csv, date, labels, number, projectPlanned } from '../lib/metrics';
+import { number, projectPlanned } from '../lib/metrics';
 import type { ModuleProps as Props } from '../lib/types';
 
 export function Reports({ w, projects, create, canWrite }: Props) {
@@ -32,34 +32,6 @@ export function Reports({ w, projects, create, canWrite }: Props) {
         title="Informe consolidado de estado"
         action={
           <div className="actions">
-            <button
-              className="button secondary"
-              onClick={() =>
-                csv('estado-portafolio', [
-                  [
-                    'Proyecto',
-                    'Estado',
-                    'Avance real %',
-                    'Avance planificado %',
-                    'Fin',
-                    'Presupuesto EUR',
-                    'Ejecutado EUR',
-                  ],
-                  ...projects.map((p) => [
-                    p.name,
-                    labels[p.status],
-                    p.progress,
-                    Math.round(projectPlanned(p, w)),
-                    date(p.end_date),
-                    p.budget,
-                    p.spent,
-                  ]),
-                ])
-              }
-            >
-              <Download size={16} />
-              Exportar informe
-            </button>
             {canWrite && (
               <button className="button primary" onClick={() => create('report')}>
                 <Plus size={16} />
@@ -74,9 +46,9 @@ export function Reports({ w, projects, create, canWrite }: Props) {
             <thead>
               <tr>
                 <th>Proyecto</th>
-                <th>Real</th>
-                <th>Planificado</th>
-                <th>Desviación de avance</th>
+                <th className="numeric">Real</th>
+                <th className="numeric">Planificado</th>
+                <th className="numeric">Desviación de avance</th>
                 <th>Plazo</th>
                 <th>Estado</th>
               </tr>

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { date, labels, number } from '../lib/metrics';
 import { health, projectIcons, projectTone } from '../lib/product';
 import type { Project, Workspace } from '../lib/types';
+import { ActionMenu } from './ActionMenu';
 import { Avatar, Badge, Progress } from './ui';
 export function ProjectCard({
   p,
@@ -42,15 +43,14 @@ export function ProjectCard({
               />
             </button>
           )}
-          <details className="context-menu">
-            <summary aria-label={'Acciones de ' + p.name}>
-              <MoreHorizontal size={19} />
-            </summary>
-            <div>
-              <button onClick={() => open(p)}>Abrir panel de detalle</button>
-              <Link to={'/proyectos/' + p.id}>Espacio del proyecto</Link>
-            </div>
-          </details>
+          <ActionMenu
+            label={'Acciones de ' + p.name}
+            trigger={<MoreHorizontal size={19} />}
+            className="icon-button"
+          >
+            <button onClick={() => open(p)}>Abrir panel de detalle</button>
+            <Link to={'/proyectos/' + p.id}>Espacio del proyecto</Link>
+          </ActionMenu>
         </div>
       </div>
       <button className="card-title-button" onClick={() => open(p)}>

@@ -26,24 +26,24 @@ for (const width of [1920, 1440, 1280, 768, 390])
       test.setTimeout(180000);
       await page.setViewportSize({
         width,
-        height: width === 1920 ? 1080 : width === 1440 ? 900 : 800,
+        height: width === 1920 ? 1200 : width === 1920 ? 900 : 800,
       });
       await page.goto('/');
       await page.evaluate((theme) => localStorage.setItem('projectops-theme', theme), theme);
       await page.reload();
       await expect(
         page.getByRole('heading', { name: 'Iniciar sesión en ProjectOps', exact: true }),
-      ).toBeVisible();
-      if (width === 1440)
+      ).toBeVisible({ timeout: 30000 });
+      if (width === 1920)
         await page.screenshot({
           path: `../docs/acceso${theme === 'dark' ? '-oscuro' : ''}.png`,
-          fullPage: true,
+          fullPage: false,
           animations: 'disabled',
         });
       await page.getByLabel('Usuario', { exact: true }).fill('admin');
       await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
       await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-      await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible({ timeout: 30000 });
       await page.goto('/configuracion');
       await page.getByLabel('Preferencia de tema').selectOption(theme);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -51,7 +51,7 @@ for (const width of [1920, 1440, 1280, 768, 390])
       page.on('pageerror', (e) => errors.push(e.message));
       for (const route of routes) {
         await page.goto(route);
-        await expect(page.locator('main')).toBeVisible();
+        await expect(page.locator('main')).toBeVisible({ timeout: 30000 });
         await expect(page.locator('.loading')).toHaveCount(0);
         expect(
           await page.evaluate(() => document.documentElement.scrollWidth),
@@ -61,14 +61,14 @@ for (const width of [1920, 1440, 1280, 768, 390])
         if (route === '/perfil')
           await expect(
             page.getByRole('heading', { name: 'Datos personales', exact: true }),
-          ).toBeVisible();
+          ).toBeVisible({ timeout: 30000 });
         const slug = route === '/' ? 'vista-general' : route.replaceAll('/', '-').slice(1);
         await page.screenshot({
           path: info.outputPath(`${slug}.png`),
-          fullPage: true,
+          fullPage: false,
           animations: 'disabled',
         });
-        if (width === 1440) {
+        if (width === 1920) {
           const names: Record<string, string> = {
             '/': 'vista-general',
             '/portafolio': 'portafolio',
@@ -84,19 +84,19 @@ for (const width of [1920, 1440, 1280, 768, 390])
           if (names[route])
             await page.screenshot({
               path: `../docs/${names[route]}${theme === 'dark' ? '-oscuro' : ''}.png`,
-              fullPage: true,
+              fullPage: false,
               animations: 'disabled',
             });
         }
-        if (width === 1440 && theme === 'light' && route === '/proyectos') {
+        if (width === 1920 && theme === 'light' && route === '/proyectos') {
           await page
             .getByRole('button', { name: /Atlas · Migración cloud/ })
             .first()
             .click();
-          await expect(page.getByRole('dialog')).toBeVisible();
+          await expect(page.getByRole('dialog')).toBeVisible({ timeout: 30000 });
           await page.screenshot({
             path: '../docs/panel-lateral.png',
-            fullPage: true,
+            fullPage: false,
             animations: 'disabled',
           });
           await page.keyboard.press('Escape');

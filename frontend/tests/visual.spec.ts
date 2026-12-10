@@ -43,7 +43,9 @@ for (const width of [1920, 1440, 1280, 768, 390])
       await page.getByLabel('Usuario', { exact: true }).fill('admin');
       await page.getByLabel('Contraseña', { exact: true }).fill(process.env.DEMO_PASSWORD!);
       await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-      await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible({ timeout: 30000 });
+      await expect(page.getByRole('heading', { name: 'Vista general', exact: true })).toBeVisible({
+        timeout: 30000,
+      });
       await page.goto('/configuracion');
       await page.getByLabel('Preferencia de tema').selectOption(theme);
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);

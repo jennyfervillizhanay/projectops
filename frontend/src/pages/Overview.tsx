@@ -12,30 +12,12 @@ import {
 
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  Cell,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-} from 'recharts';
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 
 import { ProjectCard } from '../components/ProjectCard';
-import {
-  Avatar,
-  Badge,
-  Empty,
-  Panel,
-  Progress,
-} from '../components/ui';
+import { Avatar, Badge, Empty, Panel, Progress } from '../components/ui';
 
-import {
-  compactMoney,
-  date,
-  load,
-  number,
-  projectPlanned,
-} from '../lib/metrics';
+import { compactMoney, date, load, number, projectPlanned } from '../lib/metrics';
 
 import { health, projectTone } from '../lib/product';
 import type { Project, Workspace } from '../lib/types';
@@ -66,17 +48,8 @@ export function ProjectTable({
           {projects.map((p) => (
             <tr key={p.id}>
               <td>
-                <button
-                  className="project-name"
-                  onClick={() => open(p)}
-                >
-                  <span
-                    className={
-                      'project-symbol ' + projectTone(p.id)
-                    }
-                  >
-                    {p.name[0]}
-                  </span>
+                <button className="project-name" onClick={() => open(p)}>
+                  <span className={'project-symbol ' + projectTone(p.id)}>{p.name[0]}</span>
 
                   <span>
                     {p.name}
@@ -104,9 +77,7 @@ export function ProjectTable({
 
               <td>{date(p.end_date)}</td>
 
-              <td>
-                {compactMoney(Number(p.budget))}
-              </td>
+              <td>{compactMoney(Number(p.budget))}</td>
 
               <td>
                 <button
@@ -138,77 +109,47 @@ export function Overview({
 }) {
   const [state, setState] = useState('all');
 
-  const ids = new Set(
-    projects.map((p) => p.id),
-  );
+  const ids = new Set(projects.map((p) => p.id));
 
-  const milestones = w.milestones.filter(
-    (m) => ids.has(m.project_id),
-  );
+  const milestones = w.milestones.filter((m) => ids.has(m.project_id));
 
   const pending = milestones
     .filter((m) => !m.completed)
-    .sort((a, b) =>
-      a.due_date.localeCompare(b.due_date),
-    );
+    .sort((a, b) => a.due_date.localeCompare(b.due_date));
 
   const assigned = w.resources.reduce(
     (s, r) =>
       s +
       load(
-        w.assignments.filter((a) =>
-          ids.has(a.project_id),
-        ),
+        w.assignments.filter((a) => ids.has(a.project_id)),
         r.id,
         w.today,
       ),
     0,
   );
 
-  const capacity = w.resources.reduce(
-    (s, r) => s + Number(r.weekly_capacity),
-    0,
-  );
+  const capacity = w.resources.reduce((s, r) => s + Number(r.weekly_capacity), 0);
 
-  const ratio = capacity
-    ? (assigned / capacity) * 100
-    : 0;
+  const ratio = capacity ? (assigned / capacity) * 100 : 0;
 
-  const budget = projects.reduce(
-    (s, p) => s + Number(p.budget),
-    0,
-  );
+  const budget = projects.reduce((s, p) => s + Number(p.budget), 0);
 
-  const spent = projects.reduce(
-    (s, p) => s + Number(p.spent),
-    0,
-  );
+  const spent = projects.reduce((s, p) => s + Number(p.spent), 0);
 
-  const attention = projects.filter(
-    (p) => health(p, w).level !== 'healthy',
-  );
+  const attention = projects.filter((p) => health(p, w).level !== 'healthy');
 
   const committees = w.governance.filter(
-    (g) =>
-      ids.has(g.project_id) &&
-      g.kind === 'COMITE' &&
-      g.status === 'ABIERTO',
+    (g) => ids.has(g.project_id) && g.kind === 'COMITE' && g.status === 'ABIERTO',
   );
 
-  const changes = w.changes.filter(
-    (c) =>
-      ids.has(c.project_id) &&
-      c.status === 'PENDIENTE',
-  );
+  const changes = w.changes.filter((c) => ids.has(c.project_id) && c.status === 'PENDIENTE');
 
   const featured = projects
     .filter(
       (p) =>
         state === 'all' ||
         (state === 'active'
-          ? ['EN_CURSO', 'EN_RIESGO'].includes(
-              p.status,
-            )
+          ? ['EN_CURSO', 'EN_RIESGO'].includes(p.status)
           : state === 'closed'
             ? p.status === 'FINALIZADO'
             : p.status === 'PLANIFICADO'),
@@ -230,34 +171,22 @@ export function Overview({
 
   const deviationProject = [...attention].sort(
     (a, b) =>
-      Number(a.progress) -
-      projectPlanned(a, w) -
-      (Number(b.progress) - projectPlanned(b, w)),
+      Number(a.progress) - projectPlanned(a, w) - (Number(b.progress) - projectPlanned(b, w)),
   )[0];
 
-  const plannedProgress = deviationProject
-    ? projectPlanned(deviationProject, w)
-    : 0;
+  const plannedProgress = deviationProject ? projectPlanned(deviationProject, w) : 0;
 
-  const actualProgress = deviationProject
-    ? Number(deviationProject.progress)
-    : 0;
+  const actualProgress = deviationProject ? Number(deviationProject.progress) : 0;
 
-  const deviation =
-    actualProgress - plannedProgress;
+  const deviation = actualProgress - plannedProgress;
 
-  const clampPercentage = (value: number) =>
-    Math.min(100, Math.max(0, value));
+  const clampPercentage = (value: number) => Math.min(100, Math.max(0, value));
 
   const kpis = [
     {
       label: 'Proyectos activos',
       value: String(
-        projects.filter((p) =>
-          ['EN_CURSO', 'EN_RIESGO'].includes(
-            p.status,
-          ),
-        ).length,
+        projects.filter((p) => ['EN_CURSO', 'EN_RIESGO'].includes(p.status)).length,
       ).padStart(2, '0'),
       note: `${projects.length} iniciativas en seguimiento`,
       icon: FolderKanban,
@@ -266,17 +195,9 @@ export function Overview({
     },
     {
       label: 'Hitos pendientes',
-      value: String(pending.length).padStart(
-        2,
-        '0',
-      ),
-      note: `${
-        pending.filter(
-          (m) => m.due_date < w.today,
-        ).length
-      } vencidos · ${
-        milestones.filter((m) => m.completed)
-          .length
+      value: String(pending.length).padStart(2, '0'),
+      note: `${pending.filter((m) => m.due_date < w.today).length} vencidos · ${
+        milestones.filter((m) => m.completed).length
       } completados`,
       icon: Flag,
       color: 1,
@@ -304,19 +225,13 @@ export function Overview({
     <>
       <div className="kpi-grid">
         {kpis.map((k) => (
-          <Link
-            className={'kpi color-' + k.color}
-            to={k.to}
-            key={k.label}
-          >
+          <Link className={'kpi color-' + k.color} to={k.to} key={k.label}>
             <span className="kpi-icon">
               <k.icon size={25} />
             </span>
 
             <div>
-              <span className="kpi-label">
-                {k.label}
-              </span>
+              <span className="kpi-label">{k.label}</span>
 
               <strong>{k.value}</strong>
               <small>{k.note}</small>
@@ -330,10 +245,7 @@ export function Overview({
           title="Proyectos en seguimiento"
           className="featured-panel"
           action={
-            <Link
-              className="text-button"
-              to="/portafolio"
-            >
+            <Link className="text-button" to="/portafolio">
               Ver portafolio
               <ChevronRight size={16} />
             </Link>
@@ -347,9 +259,7 @@ export function Overview({
               ['closed', 'Cerrados'],
             ].map(([id, label]) => (
               <button
-                className={
-                  state === id ? 'selected' : ''
-                }
+                className={state === id ? 'selected' : ''}
                 key={id}
                 onClick={() => setState(id)}
               >
@@ -360,12 +270,7 @@ export function Overview({
 
           <div className="featured-cards">
             {featured.map((p) => (
-              <ProjectCard
-                key={p.id}
-                p={p}
-                w={w}
-                open={open}
-              />
+              <ProjectCard key={p.id} p={p} w={w} open={open} />
             ))}
           </div>
 
@@ -376,10 +281,7 @@ export function Overview({
           title="Requieren atención"
           className="attention-panel"
           action={
-            <Link
-              className="text-button"
-              to="/control"
-            >
+            <Link className="text-button" to="/control">
               Ver seguimiento
               <ChevronRight size={16} />
             </Link>
@@ -387,10 +289,7 @@ export function Overview({
         >
           <div className="attention-list">
             {attention.slice(0, 3).map((p) => (
-              <button
-                key={p.id}
-                onClick={() => open(p)}
-              >
+              <button key={p.id} onClick={() => open(p)}>
                 <span className="list-icon color-3">
                   <TriangleAlert size={21} />
                 </span>
@@ -399,35 +298,18 @@ export function Overview({
                   <b>{p.name}</b>
 
                   <small>
-                    {number(
-                      Number(p.progress) -
-                        projectPlanned(p, w),
-                      1,
-                    )}{' '}
-                    pp frente al plan
+                    {number(Number(p.progress) - projectPlanned(p, w), 1)} pp frente al plan
                   </small>
                 </span>
 
-                <span
-                  className={
-                    'health ' + health(p, w).level
-                  }
-                >
-                  {health(p, w).label}
-                </span>
+                <span className={'health ' + health(p, w).level}>{health(p, w).label}</span>
               </button>
             ))}
 
             {changes.slice(0, 1).map((c) => (
               <button
                 key={'c' + c.id}
-                onClick={() =>
-                  open(
-                    projects.find(
-                      (p) => p.id === c.project_id,
-                    )!,
-                  )
-                }
+                onClick={() => open(projects.find((p) => p.id === c.project_id)!)}
               >
                 <span className="list-icon color-1">
                   <Clock3 size={21} />
@@ -436,9 +318,7 @@ export function Overview({
                 <span>
                   <b>{c.title}</b>
 
-                  <small>
-                    Solicitud pendiente de aprobación
-                  </small>
+                  <small>Solicitud pendiente de aprobación</small>
                 </span>
               </button>
             ))}
@@ -446,13 +326,7 @@ export function Overview({
             {committees.slice(0, 1).map((g) => (
               <button
                 key={'g' + g.id}
-                onClick={() =>
-                  open(
-                    projects.find(
-                      (p) => p.id === g.project_id,
-                    )!,
-                  )
-                }
+                onClick={() => open(projects.find((p) => p.id === g.project_id)!)}
               >
                 <span className="list-icon color-4">
                   <CalendarDays size={20} />
@@ -468,11 +342,9 @@ export function Overview({
               </button>
             ))}
 
-            {!attention.length &&
-              !changes.length &&
-              !committees.length && (
-                <Empty text="Sin intervenciones pendientes." />
-              )}
+            {!attention.length && !changes.length && !committees.length && (
+              <Empty text="Sin intervenciones pendientes." />
+            )}
 
             {deviationProject && (
               <div
@@ -490,8 +362,7 @@ export function Overview({
                     marginBottom: 12,
                   }}
                 >
-                  Desviación de{' '}
-                  {deviationProject.name.split(' · ')[0]}
+                  Desviación de {deviationProject.name.split(' · ')[0]}
                   {' · '}avance frente al plan
                 </p>
 
@@ -517,9 +388,7 @@ export function Overview({
                   >
                     <div
                       style={{
-                        width: `${clampPercentage(
-                          plannedProgress,
-                        )}%`,
+                        width: `${clampPercentage(plannedProgress)}%`,
                         height: '100%',
                         borderRadius: 20,
                         background: 'var(--deviation-plan)',
@@ -527,9 +396,7 @@ export function Overview({
                     />
                   </div>
 
-                  <b style={{ textAlign: 'right' }}>
-                    {number(plannedProgress, 1)} %
-                  </b>
+                  <b style={{ textAlign: 'right' }}>{number(plannedProgress, 1)} %</b>
                 </div>
 
                 <div
@@ -553,9 +420,7 @@ export function Overview({
                   >
                     <div
                       style={{
-                        width: `${clampPercentage(
-                          actualProgress,
-                        )}%`,
+                        width: `${clampPercentage(actualProgress)}%`,
                         height: '100%',
                         borderRadius: 20,
                         background: 'var(--deviation-real)',
@@ -563,9 +428,7 @@ export function Overview({
                     />
                   </div>
 
-                  <b style={{ textAlign: 'right' }}>
-                    {number(actualProgress, 1)} %
-                  </b>
+                  <b style={{ textAlign: 'right' }}>{number(actualProgress, 1)} %</b>
                 </div>
 
                 <p
@@ -573,10 +436,7 @@ export function Overview({
                     marginTop: 10,
                     fontSize: 11,
                     fontWeight: 600,
-                    color:
-                      deviation < 0
-                        ? 'var(--deviation-negative)'
-                        : 'var(--success)',
+                    color: deviation < 0 ? 'var(--deviation-negative)' : 'var(--success)',
                   }}
                 >
                   {deviation > 0 ? '+' : ''}
@@ -591,10 +451,7 @@ export function Overview({
           title="Próximos hitos"
           className="horizon"
           action={
-            <Link
-              className="text-button"
-              to="/calendario"
-            >
+            <Link className="text-button" to="/calendario">
               Ver calendario
               <ChevronRight size={16} />
             </Link>
@@ -602,31 +459,15 @@ export function Overview({
         >
           <div className="compact-list">
             {pending.slice(0, 4).map((m) => (
-              <button
-                key={m.id}
-                onClick={() =>
-                  open(
-                    projects.find(
-                      (p) => p.id === m.project_id,
-                    )!,
-                  )
-                }
-              >
-                <span
-                  className={
-                    'list-icon ' +
-                    projectTone(m.project_id)
-                  }
-                >
+              <button key={m.id} onClick={() => open(projects.find((p) => p.id === m.project_id)!)}>
+                <span className={'list-icon ' + projectTone(m.project_id)}>
                   <Flag size={17} />
                 </span>
 
                 <span>
                   <b>{m.name}</b>
 
-                  <small>
-                    {m.project.split(' · ')[0]}
-                  </small>
+                  <small>{m.project.split(' · ')[0]}</small>
                 </span>
 
                 <time>{date(m.due_date)}</time>
@@ -641,10 +482,7 @@ export function Overview({
           title="Capacidad del equipo"
           className="capacity-panel"
           action={
-            <Link
-              className="text-button"
-              to="/recursos"
-            >
+            <Link className="text-button" to="/recursos">
               Ver detalle
               <ChevronRight size={16} />
             </Link>
@@ -652,10 +490,7 @@ export function Overview({
         >
           <div className="capacity-summary">
             <div className="capacity-donut">
-              <ResponsiveContainer
-                width="100%"
-                height="100%"
-              >
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     isAnimationActive={false}
@@ -670,10 +505,7 @@ export function Overview({
                     endAngle={-270}
                   >
                     {resourceChart.map((d) => (
-                      <Cell
-                        fill={d.color}
-                        key={d.name}
-                      />
+                      <Cell fill={d.color} key={d.name} />
                     ))}
                   </Pie>
 
@@ -704,9 +536,7 @@ export function Overview({
 
               <span>disponibles por semana</span>
 
-              <small>
-                {assigned} h comprometidas
-              </small>
+              <small>{assigned} h comprometidas</small>
 
               <div style={{ marginTop: 9 }}>
                 <div
@@ -724,9 +554,7 @@ export function Overview({
                 >
                   <div
                     style={{
-                      width: `${clampPercentage(
-                        ratio,
-                      )}%`,
+                      width: `${clampPercentage(ratio)}%`,
                       height: '100%',
                       borderRadius: 20,
                       background:
@@ -757,39 +585,25 @@ export function Overview({
 
           <div className="capacity-groups">
             {w.departments
-              .filter((d) =>
-                w.resources.some(
-                  (r) => r.department_id === d.id,
-                ),
-              )
+              .filter((d) => w.resources.some((r) => r.department_id === d.id))
               .slice(0, 3)
               .map((d, i) => {
-                const resources = w.resources.filter(
-                  (r) => r.department_id === d.id,
-                );
+                const resources = w.resources.filter((r) => r.department_id === d.id);
 
-                const cap = resources.reduce(
-                  (s, r) =>
-                    s + Number(r.weekly_capacity),
-                  0,
-                );
+                const cap = resources.reduce((s, r) => s + Number(r.weekly_capacity), 0);
 
                 const use = resources.reduce(
                   (s, r) =>
                     s +
                     load(
-                      w.assignments.filter((a) =>
-                        ids.has(a.project_id),
-                      ),
+                      w.assignments.filter((a) => ids.has(a.project_id)),
                       r.id,
                       w.today,
                     ),
                   0,
                 );
 
-                const utilization = cap
-                  ? (use / cap) * 100
-                  : 0;
+                const utilization = cap ? (use / cap) * 100 : 0;
 
                 const departmentColors = [
                   'var(--blue-ink)',
@@ -798,10 +612,7 @@ export function Overview({
                 ];
 
                 return (
-                  <div
-                    key={d.id}
-                    className={'color-' + i}
-                  >
+                  <div key={d.id} className={'color-' + i}>
                     <span>{d.name}</span>
 
                     <div
@@ -822,15 +633,10 @@ export function Overview({
                       >
                         <div
                           style={{
-                            width: `${clampPercentage(
-                              utilization,
-                            )}%`,
+                            width: `${clampPercentage(utilization)}%`,
                             height: '100%',
                             borderRadius: 20,
-                            background:
-                              utilization > 100
-                                ? 'var(--warning)'
-                                : departmentColors[i],
+                            background: utilization > 100 ? 'var(--warning)' : departmentColors[i],
                           }}
                         />
                       </div>
@@ -840,10 +646,7 @@ export function Overview({
                           minWidth: 38,
                           textAlign: 'right',
                           fontSize: 11,
-                          color:
-                            utilization > 100
-                              ? 'var(--warning)'
-                              : 'var(--muted)',
+                          color: utilization > 100 ? 'var(--warning)' : 'var(--muted)',
                         }}
                       >
                         {number(utilization)} %
@@ -859,10 +662,7 @@ export function Overview({
           title="Actividad reciente"
           className="activity-panel"
           action={
-            <Link
-              className="text-button"
-              to="/control"
-            >
+            <Link className="text-button" to="/control">
               Ver seguimiento
               <ChevronRight size={16} />
             </Link>
@@ -876,16 +676,12 @@ export function Overview({
                 </span>
 
                 <div>
-                  <b>
-                    {a.action.replaceAll('_', ' ')}
-                  </b>
+                  <b>{a.action.replaceAll('_', ' ')}</b>
 
                   <p>{a.detail}</p>
 
                   <small>
-                    {new Date(
-                      a.created_at,
-                    ).toLocaleString('es-ES', {
+                    {new Date(a.created_at).toLocaleString('es-ES', {
                       timeZone: 'Europe/Madrid',
                       hour12: false,
                     })}

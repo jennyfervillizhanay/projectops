@@ -19,7 +19,7 @@
   /* Tipografía */
   --heading: #14132b;
   --text: #14132b;
-  --muted: #6c6a88;
+  --muted: #625f7b;
 
   /* Identidad cromática */
   --accent: #5b4bf0;
@@ -34,8 +34,8 @@
   --nav-active-shadow: 0 4px 12px rgba(91, 75, 240, 0.12);
 
   /* Estados */
-  --success: #12a36b;
-  --warning: #e8891a;
+  --success: #087848;
+  --warning: #a65d08;
   --danger: #e2445c;
 
   --success-bg: rgba(18, 163, 107, 0.15);
@@ -85,12 +85,12 @@
 
   /* Iconos y acentos de grupos */
   --blue-ink: #3b6cf0;
-  --lavender-ink: #7a55f0;
+  --lavender-ink: #6841cf;
   --pink-ink: #d65d9c;
   --peach-ink: #cf7f12;
   --mint-ink: #139a6a;
-  --sky-ink: #3285b8;
-  --coral-ink: #e2445c;
+  --sky-ink: #246f9e;
+  --coral-ink: #c93850;
 
   /* Acento específico de Core */
   --core-ink: #cf7f12;
@@ -115,8 +115,8 @@
 
   /* Desviaciones */
   --deviation-bg: #eae8f5;
-  --deviation-plan: #6c6a88;
-  --deviation-real: #e8891a;
+  --deviation-plan: #625f7b;
+  --deviation-real: #a65d08;
   --deviation-negative: #e2445c;
 
   /* Separadores */
@@ -201,7 +201,7 @@
   --peach-ink: #ffb866;
   --mint-ink: #59e3b0;
   --sky-ink: #7ed2f5;
-  --coral-ink: #ff7088;
+  --coral-ink: #ff8499;
 
   /* Acento específico de Core */
   --core-ink: #ffb866;

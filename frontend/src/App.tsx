@@ -628,9 +628,6 @@ function Shell() {
               }
             />
           </Routes>
-          <footer className="page-footer">
-            <span>ProjectOps</span>
-          </footer>
         </main>
       </div>
       {detail && !editor && (

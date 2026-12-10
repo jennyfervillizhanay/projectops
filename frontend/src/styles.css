@@ -3891,3 +3891,177 @@ table:has(th.numeric:nth-child(12)) td:nth-child(12) {
 [data-theme='dark'] .health.critical {
   color: #111111;
 }
+/* Identidad visual de ProjectOps */
+
+body {
+  background:
+    radial-gradient(ellipse at 92% 0%, var(--ambient-top), transparent 48%),
+    radial-gradient(ellipse at 0% 100%, var(--ambient-bottom), transparent 45%), var(--bg);
+  background-attachment: fixed;
+}
+
+.sidebar {
+  background: var(--nav);
+}
+
+.sidebar nav a.active {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
+  border-color: transparent;
+  box-shadow: var(--nav-active-shadow);
+}
+
+.global-search {
+  background: var(--surface);
+}
+
+.kpi,
+.project-card {
+  background: linear-gradient(
+    135deg,
+    var(--project, var(--surface)),
+    var(--project-end, var(--surface))
+  );
+  border-color: color-mix(in srgb, var(--project-ink, var(--accent)) 15%, var(--line));
+}
+
+.kpi-icon,
+.project-icon,
+.project-symbol,
+.list-icon {
+  background: var(--project-icon-bg, var(--icon-bg));
+  color: var(--project-ink, var(--accent));
+  box-shadow: none;
+}
+
+.panel {
+  background: var(--surface);
+  border-color: var(--line);
+  box-shadow: var(--shadow);
+}
+
+.card-progress .progress {
+  background: var(--track);
+}
+
+.card-progress .progress i {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--project-ink) 53%, transparent),
+    var(--project-ink)
+  );
+}
+
+.card-footer,
+.card-next {
+  border-top-color: var(--project-divider);
+}
+
+.user-profile .avatar,
+.topbar .avatar {
+  background: linear-gradient(135deg, #7a5cff, #ff7ab6);
+  color: #14132b;
+}
+
+.project-card .avatar {
+  background: var(--project-avatar, linear-gradient(135deg, #7a5cff, #ff7ab6));
+  color: #14132b;
+}
+
+.state-tabs button.selected,
+.segmented .selected {
+  background: var(--nav-active-bg);
+  color: var(--nav-active-text);
+}
+
+.badge.en_curso,
+.badge.en_ejecucion,
+.badge.aprobado,
+.badge.resuelto {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.badge.en_riesgo,
+.badge.pendiente,
+.badge.alta,
+.health.watch {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.badge.bloqueado,
+.badge.rechazado,
+.health.critical,
+[data-theme='dark'] .health.critical {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+:root:not([data-theme='dark']) .badge.en_curso,
+:root:not([data-theme='dark']) .badge.en_ejecucion,
+:root:not([data-theme='dark']) .badge.aprobado,
+:root:not([data-theme='dark']) .badge.resuelto {
+  color: #087449;
+}
+
+:root:not([data-theme='dark']) .badge.en_riesgo,
+:root:not([data-theme='dark']) .badge.pendiente,
+:root:not([data-theme='dark']) .badge.alta,
+:root:not([data-theme='dark']) .health.watch {
+  color: #995600;
+}
+
+:root:not([data-theme='dark']) .badge.bloqueado,
+:root:not([data-theme='dark']) .badge.rechazado,
+:root:not([data-theme='dark']) .health.critical {
+  color: #b32940;
+}
+
+.capacity-panel .progress {
+  background: var(--track);
+}
+
+.capacity-panel .progress i {
+  background: linear-gradient(90deg, var(--capacity-start), var(--capacity-end));
+}
+
+.task-card,
+.calendar-event {
+  background: linear-gradient(
+    135deg,
+    var(--project, var(--surface)),
+    var(--project-end, var(--surface))
+  );
+}
+
+/* Iniciales del avatar de usuario */
+.user-profile .avatar,
+.topbar .avatar {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+
+/* Pie de página */
+.main-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.main-shell > main {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page-footer {
+  margin-top: auto;
+  justify-content: center;
+  padding: 24px 0 16px;
+  font-size: 11px;
+  color: var(--muted);
+}

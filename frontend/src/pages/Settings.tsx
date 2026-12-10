@@ -83,21 +83,6 @@ export function Settings({
                 <option value="system">Sistema</option>
               </select>
             </div>
-            <div className="setting-row">
-              <div>
-                <h3>Navegación lateral</h3>
-                <p>La preferencia se conserva en tu cuenta.</p>
-              </div>
-              <label className="checkbox">
-                <input
-                  type="checkbox"
-                  disabled={busy}
-                  checked={w.preferences.nav_collapsed}
-                  onChange={(e) => void change({ nav_collapsed: e.target.checked })}
-                />
-                Contraer navegación
-              </label>
-            </div>
           </Panel>
         )}
         {category === 'Idioma y región' && (

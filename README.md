@@ -4,6 +4,8 @@
 
 **Gestión de proyectos y portafolios para la PMO IT.**
 
+[![Verificación ProjectOps](https://github.com/jennyfervillizhanay/projectops/actions/workflows/ci.yml/badge.svg)](https://github.com/jennyfervillizhanay/projectops/actions/workflows/ci.yml)
+
 ProjectOps centraliza la planificación, coordinación y seguimiento de proyectos tecnológicos. Conecta el estado del portafolio con sus actividades, responsables, capacidad, compromisos y presupuesto, evitando que cada decisión dependa de una hoja de cálculo diferente.
 
 La aplicación está en español de España, con importes en euros y fechas en `Europe/Madrid`. El portafolio inicial es íntegramente sintético: migración cloud, portal web, infraestructura, ERP, transformación digital y analítica.
